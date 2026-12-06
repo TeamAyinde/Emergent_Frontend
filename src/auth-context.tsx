@@ -15,7 +15,8 @@ import { api, SignUpBody, tokenStore, User } from "./api";
 
 WebBrowser.maybeCompleteAuthSession();
 
-const AUTH_URL = "https://auth.emergentagent.com/?redirect=";
+// Google sign-in runs through our own backend (see /api/auth/google/start)
+const AUTH_URL = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/auth/google/start?redirect=`;
 const sentSessionIds = new Set<string>();
 
 function sessionIdFrom(url: string | null | undefined): string | null {
@@ -116,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const sid = sessionIdFrom(url);
       if (!sid) {
         if (result.type === "cancel" || result.type === "dismiss") return;
+        if (url?.includes("google_error")) throw new Error("Google sign-in was cancelled or failed — try again");
         throw new Error("Google sign-in failed — try again");
       }
       await exchange(sid);

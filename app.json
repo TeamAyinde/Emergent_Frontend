@@ -1,17 +1,18 @@
 {
   "expo": {
-    "name": "Nocturne",
-    "slug": "frontend",
+    "name": "Emergents",
+    "slug": "emergents",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "emergents",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.mymobileapp.qqzfhs",
+      "bundleIdentifier": "com.albertcabrera.emergents",
       "infoPlist": {
-        "NSCameraUsageDescription": "Scan guest tickets for instant check-in"
+        "NSCameraUsageDescription": "Scan guest tickets for instant check-in",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -19,11 +20,10 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.emergent.mymobileapp.qqzfhs",
+      "package": "com.albertcabrera.emergents",
       "permissions": [
         "android.permission.CAMERA"
-      ],
-      "googleServicesFile": "./google-services.json"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -65,6 +65,9 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {}
     }
   }
 }

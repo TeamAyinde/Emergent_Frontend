@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Linking from "expo-linking";
 import * as Notifications from "expo-notifications";
@@ -11,8 +12,10 @@ const NUDGE_KEY = "pushNudgeAt";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 async function register(userId: string) {
-  const token = await Notifications.getDevicePushTokenAsync();
-  await api.registerPush({ user_id: userId, platform: Platform.OS, device_token: String(token.data) });
+  // Expo push token — the backend delivers through the Expo Push Service (works for iOS + Android)
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+  const token = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+  await api.registerPush({ user_id: userId, platform: Platform.OS, device_token: token.data });
 }
 
 function ask(title: string, message: string, yes: string): Promise<boolean> {
