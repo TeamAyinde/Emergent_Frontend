@@ -28,7 +28,7 @@ export default function CheckIn() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  const isHostRole = user?.role === "promoter" || user?.role === "venue_owner" || user?.role === "admin";
+  const isHostRole = user?.role === "venue_owner" || user?.role === "admin";
   const { data: duty } = useQuery({ queryKey: ["door-duty"], queryFn: api.doorDuty, enabled: !!user && !isHostRole });
   const canScan = isHostRole || !!duty?.venues.length;
   const [permission, requestPermission] = useCameraPermissions();

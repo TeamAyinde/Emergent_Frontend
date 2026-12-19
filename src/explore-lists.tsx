@@ -3,32 +3,36 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
-import { api, Article, Partner, PARTNER_LABELS } from "./api";
+import { api, Article, DINING_KINDS, Partner, PARTNER_LABELS } from "./api";
 import { colors, radius, spacing } from "./theme";
 import { LevelBadge } from "./levels";
 
-const CATS = ["all", "hotel", "black_car", "limo", "exotic_car", "mansion", "yacht", "jet", "helicopter", "chef", "security"];
+const CATS = ["all", "fine_dining", "hotel", "black_car", "limo", "exotic_car", "mansion", "yacht", "jet", "helicopter", "chef", "security"];
 
 export function LuxeList() {
   const router = useRouter();
   const [cat, setCat] = useState("all");
+  const [kind, setKind] = useState("");
+  const [where, setWhere] = useState("");
+  const dining = cat === "fine_dining";
   const { data, isLoading } = useQuery({
-    queryKey: ["partners", cat],
-    queryFn: () => api.listPartners(cat === "all" ? undefined : cat),
+    queryKey: ["partners", cat, kind, dining ? where.trim() : ""],
+    queryFn: () => api.listPartners(cat === "all" ? undefined : cat, dining ? kind || undefined : undefined, dining ? where.trim() || undefined : undefined),
   });
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.chipWrap}>
+      <View>
+        <View style={styles.chipWrap}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {CATS.map((c) => (
             <Pressable
               key={c}
               testID={`luxe-chip-${c}`}
-              onPress={() => setCat(c)}
+              onPress={() => { setCat(c); setKind(""); }}
               style={[styles.chip, cat === c && styles.chipOn]}
             >
               <Text style={[styles.chipText, cat === c && styles.chipTextOn]}>
@@ -37,6 +41,21 @@ export function LuxeList() {
             </Pressable>
           ))}
         </ScrollView>
+        </View>
+        {dining ? (
+          <View style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+            <Text style={styles.diningIntro}>The world&apos;s most exclusive tables, bakeries, desserts and patisseries — reserved through our concierge.</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              {[["", "All"], ...Object.entries(DINING_KINDS)].map(([k, label]) => (
+                <Pressable key={k || "all"} testID={`dining-kind-${k || "all"}`} onPress={() => setKind(k)} style={[styles.chip, kind === k && styles.chipOn]}>
+                  <Text style={[styles.chipText, kind === k && styles.chipTextOn]}>{label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <TextInput testID="dining-where" value={where} onChangeText={setWhere} placeholder="Any city, state or country — e.g. Paris, Japan"
+              placeholderTextColor={colors.muted} style={styles.where} />
+          </View>
+        ) : null}
       </View>
       {isLoading ? (
         <ActivityIndicator color={colors.brandPrimary} style={{ marginTop: spacing["2xl"] }} />
@@ -46,7 +65,7 @@ export function LuxeList() {
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing["2xl"], gap: spacing.md }}
           renderItem={({ item }) => <PartnerCard p={item} onPress={() => router.push(`/partner/${item.id}`)} />}
-          ListEmptyComponent={<Text style={styles.empty}>No partners in this category yet.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{dining ? "No eateries match yet — try another city or country." : "No partners in this category yet."}</Text>}
         />
       )}
     </View>
@@ -63,14 +82,17 @@ function PartnerCard({ p, onPress }: { p: Partner; onPress: () => void }) {
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.pBadge}>
-        <Text style={styles.pBadgeText}>{(PARTNER_LABELS[p.category] ?? p.category).toUpperCase()}</Text>
+        <Text style={styles.pBadgeText}>{(p.kind ? DINING_KINDS[p.kind] : PARTNER_LABELS[p.category] ?? p.category).toUpperCase()}</Text>
       </View>
       <LevelBadge level={p.min_level} floating />
       <View style={styles.pBottom}>
         <Text style={styles.pName} numberOfLines={1}>{p.name}</Text>
         <View style={styles.pMeta}>
-          <Text style={styles.pCity}>{p.city} · ★ {p.rating.toFixed(1)}</Text>
-          <Text style={styles.pPrice}>members ${p.base_price}/{p.price_unit}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.pCity} numberOfLines={1}>{p.city}{p.country ? `, ${p.country}` : ""} · ★ {p.rating.toFixed(1)}</Text>
+            {p.accolade ? <Text style={styles.pCity} numberOfLines={1}>{p.accolade}</Text> : null}
+          </View>
+          <Text style={styles.pPrice} numberOfLines={1}>members ${p.base_price}/{p.price_unit}</Text>
         </View>
       </View>
     </Pressable>
@@ -132,7 +154,7 @@ const styles = StyleSheet.create({
   pBadgeText: { color: colors.onBrandSecondary, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   pBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   pName: { color: colors.onSurface, fontSize: 20, fontWeight: "800" },
-  pMeta: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
+  pMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: spacing.sm, marginTop: 4 },
   pCity: { color: colors.muted, fontSize: 12 },
   pPrice: { color: colors.brandPrimary, fontSize: 13, fontWeight: "700" },
   aCard: {
@@ -146,4 +168,7 @@ const styles = StyleSheet.create({
   aSummary: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   aRead: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   aReadText: { color: colors.brandPrimary, fontSize: 13, fontWeight: "700" },
+  diningIntro: { color: colors.muted, fontSize: 12 },
+  where: { minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.lg,
+    color: colors.onSurface, backgroundColor: colors.surfaceSecondary, fontSize: 14 },
 });

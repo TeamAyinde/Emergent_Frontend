@@ -13,6 +13,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { MyBadges } from "@/src/badges";
+import { LinkStatsCard } from "@/src/link-stats-card";
+import { PayoutsCard } from "@/src/payouts-card";
+import { TallyCard } from "@/src/tally-card";
 import { useAuth } from "@/src/auth-context";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
@@ -56,6 +60,10 @@ export default function Promote() {
           <Text style={styles.eyebrow}>PROMOTER STUDIO</Text>
           <Text style={styles.title}>Your earnings</Text>
         </View>
+        {user?.role === "promoter" || user?.role === "admin" ? <TallyCard /> : null}
+        {user?.role === "promoter" ? <MyBadges /> : null}
+        {user?.role === "promoter" || user?.role === "admin" ? <LinkStatsCard /> : null}
+        {user?.role === "promoter" || user?.role === "admin" ? <PayoutsCard /> : null}
 
         {!isPromoter ? (
           <View style={styles.upgrade}>

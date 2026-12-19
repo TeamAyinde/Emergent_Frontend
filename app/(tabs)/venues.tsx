@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -25,15 +25,31 @@ export default function Venues() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"venues" | "luxe" | "journal">("venues");
+  const [section, setSection] = useState<"" | "restaurants">("");
+  // home-screen shortcuts open a specific board (Restaurants or Luxe)
+  const params = useLocalSearchParams<{ tab?: string; section?: string; t?: string }>();
+  useEffect(() => {
+    if (params.tab === "luxe") setTab("luxe");
+    if (params.section === "restaurants") {
+      setTab("venues");
+      setSection("restaurants");
+    }
+  }, [params.tab, params.section, params.t]);
   const { data, isLoading } = useQuery({
-    queryKey: ["venues", q],
-    queryFn: () => api.listVenues(q || undefined),
+    queryKey: ["venues", q, section],
+    queryFn: () => api.listVenues(q || undefined, section || undefined),
   });
 
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Text style={styles.title}>Explore</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={styles.title}>Explore</Text>
+          <Pressable testID="explore-search-btn" onPress={() => router.push("/search")} style={styles.whereBtn}>
+            <FeatherIcon name="map-pin" color={colors.brandPrimary} size={14} />
+            <Text style={styles.whereText}>ZIP, city, state or country</Text>
+          </Pressable>
+        </View>
         <View style={styles.segment}>
           {(["venues", "luxe", "journal"] as const).map((t) => (
             <Pressable
@@ -61,6 +77,18 @@ export default function Venues() {
           />
         </View>
         ) : null}
+        {tab === "venues" ? (
+          <View style={styles.sectionRow}>
+            {([["", "All venues"], ["restaurants", "🍽 Restaurants"]] as const).map(([k, label]) => (
+              <Pressable key={k || "all"} testID={`venue-section-${k || "all"}`} onPress={() => setSection(k)} style={[styles.secChip, section === k && styles.segBtnOn]}>
+                <Text style={[styles.segText, section === k && styles.segTextOn]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {tab === "venues" && section === "restaurants" ? (
+          <Text style={styles.subtitle}>Only A-grade restaurants rated 4.0★ or higher by guests</Text>
+        ) : null}
       </View>
 
       {tab === "luxe" ? (
@@ -77,6 +105,7 @@ export default function Venues() {
           columnWrapperStyle={{ gap: spacing.md }}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing["3xl"], gap: spacing.md }}
           renderItem={({ item }) => <VenueCard v={item} onPress={() => router.push(`/venue/${item.id}`)} />}
+          ListEmptyComponent={<Text style={styles.subtitle}>{section ? "No A-grade restaurants here yet." : "No venues found."}</Text>}
         />
       )}
     </View>
@@ -88,6 +117,12 @@ function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
     <Pressable testID={`venue-${v.id}`} onPress={onPress} style={styles.card}>
       <Image source={v.image_url} style={styles.cardImg} contentFit="cover" />
       <LevelBadge level={v.min_level} floating />
+      {v.plan_badge ? (
+        <View style={styles.planBadge} testID={`venue-plan-badge-${v.id}`}><Text style={styles.planBadgeText}>✦ {v.plan_badge}</Text></View>
+      ) : null}
+      {v.health_grade === "A" ? (
+        <View style={styles.grade} testID={`venue-grade-${v.id}`}><Text style={styles.gradeText}>A</Text></View>
+      ) : null}
       {v.featured ? (
         <View style={styles.featuredFloat}>
           <FeaturedBadge testID={`venue-featured-${v.id}`} />
@@ -95,7 +130,7 @@ function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
       ) : null}
       <View style={styles.cardBody}>
         <View style={styles.rowBetween}>
-          <Text style={styles.cat}>{v.category.toUpperCase()}</Text>
+          <Text style={styles.cat} numberOfLines={1}>{(v.cuisine || v.category).toUpperCase()}</Text>
           <View style={styles.rating} testID={`venue-rating-${v.id}`}>
             <FeatherIcon name="star" size={10} color={colors.brandPrimary} />
             <Text style={styles.ratingText}>
@@ -135,6 +170,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border,
   },
   cardImg: { width: "100%", height: 130 },
+  whereBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill,
+    borderWidth: 1, borderColor: colors.border },
+  whereText: { color: colors.onSurface, fontSize: 12, fontWeight: "700" },
+  planBadge: { position: "absolute", top: 94, right: spacing.sm, backgroundColor: colors.brandPrimary, borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  planBadgeText: { color: colors.onBrandPrimary, fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
+  sectionRow: { flexDirection: "row", gap: spacing.sm },
+  secChip: { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
+  grade: { position: "absolute", top: 94, left: spacing.sm, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface,
+    borderWidth: 2, borderColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
+  gradeText: { color: colors.brandPrimary, fontWeight: "900", fontSize: 14 },
   featuredFloat: { position: "absolute", top: spacing.sm, left: spacing.sm },
   cardBody: { padding: spacing.md, gap: 4 },
   cat: { color: colors.brandPrimary, fontSize: 9, letterSpacing: 1.5, fontWeight: "700" },

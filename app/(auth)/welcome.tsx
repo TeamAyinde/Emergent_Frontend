@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LuxButton } from "@/src/ui";
 import { GoogleButton } from "@/src/google-button";
+import { AppleButton } from "@/src/apple-button";
 import { colors, radius, spacing } from "@/src/theme";
 
 export default function Welcome() {
@@ -40,6 +41,7 @@ export default function Welcome() {
             <Perk label="1-month free for men" />
             <Perk label="Promoters earn on every guest" />
           </View>
+          <AppleButton testID="welcome-apple-btn" />
           <GoogleButton testID="welcome-google-btn" />
           <LuxButton
             testID="welcome-signup-btn"
@@ -52,6 +54,9 @@ export default function Welcome() {
             style={styles.signInBtn}
           >
             <Text style={styles.signInText}>I already have an account</Text>
+          </Pressable>
+          <Pressable testID="welcome-browse-btn" onPress={() => router.replace("/(tabs)")} style={styles.browseBtn}>
+            <Text style={styles.browseText}>Just browsing — show me tonight&apos;s parties</Text>
           </Pressable>
         </View>
       </View>
@@ -107,4 +112,6 @@ const styles = StyleSheet.create({
   perkText: { color: colors.onSurfaceSecondary, fontSize: 14 },
   signInBtn: { alignItems: "center", paddingVertical: spacing.md },
   signInText: { color: colors.muted, fontSize: 14 },
+  browseBtn: { alignItems: "center", minHeight: 44, justifyContent: "center" },
+  browseText: { color: colors.brandPrimary, fontSize: 14, fontWeight: "700" },
 });

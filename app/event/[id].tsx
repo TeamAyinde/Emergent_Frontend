@@ -15,22 +15,25 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
+import { RsvpCard } from "@/src/rsvp-card";
+import { PromoterBadge } from "@/src/promoter-badge";
 import { api } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 import { useAuth } from "@/src/auth-context";
+import { useRequireSignIn } from "@/src/sign-in-prompt";
 import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
 import { TableMap } from "@/src/table-map";
 import { startCheckout } from "@/src/payments";
 import { SpotlightCard } from "@/src/spotlight-card";
 
 export default function EventDetails() {
-  const { id, tables } = useLocalSearchParams<{ id: string; tables?: string }>();
+  const { id, tables, code: refCode } = useLocalSearchParams<{ id: string; tables?: string; code?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [qty, setQty] = useState(1);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(typeof refCode === "string" ? refCode.toUpperCase() : "");
   const { user, refresh } = useAuth();
   const lvl = (user?.level ?? "bronze") as Level;
   const scrollRef = useRef<ScrollView>(null);
@@ -47,9 +50,10 @@ export default function EventDetails() {
       return exp ? Math.max(1000, Math.min(60000, new Date(exp).getTime() - Date.now() + 1000)) : false;
     },
   });
-  const { data: guests } = useQuery({ queryKey: ["guests", id], queryFn: () => api.eventGuests(id!) });
-  const { data: myReqs } = useQuery({ queryKey: ["mine-requests"], queryFn: () => api.myRequests() });
-  const { data: myTickets } = useQuery({ queryKey: ["mine-tickets"], queryFn: () => api.myTickets() });
+  const requireSignIn = useRequireSignIn();
+  const { data: guests } = useQuery({ queryKey: ["guests", id], queryFn: () => api.eventGuests(id!), enabled: !!user });
+  const { data: myReqs } = useQuery({ queryKey: ["mine-requests"], queryFn: () => api.myRequests(), enabled: !!user });
+  const { data: myTickets } = useQuery({ queryKey: ["mine-tickets"], queryFn: () => api.myTickets(), enabled: !!user });
   const myTicket = myTickets?.find((t) => t.event_id === id);
   const pendingReq = myReqs?.find((r) => r.event_id === id && r.status === "pending");
   const approvedReq = myReqs?.find((r) => r.event_id === id && r.status === "approved");
@@ -85,7 +89,9 @@ export default function EventDetails() {
   const dealPct = deal?.pct ?? 0;
   const dealQty = Math.min(qty, deal?.qty ?? 0);
   const dealOff = ((gross - discount) / qty) * dealQty * (dealPct / 100);
-  const base = gross - discount - dealOff;
+  // her own spot on a Ladies Free Guest List is free (ID checked at the door); plus-ones pay
+  const ladiesOff = user?.ladies && ev.tags.includes("Ladies Free Guest List") ? (gross - discount) / qty : 0;
+  const base = Math.max(0, gross - discount - dealOff - ladiesOff);
   const fee = base * 0.15;
   const locked = !canAccess(lvl, ev.min_level);
   const total = base + fee;
@@ -138,7 +144,9 @@ export default function EventDetails() {
         <View style={styles.body}>
           <View style={styles.infoRow}>
             <InfoChip icon="calendar" label={d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })} />
-            <InfoChip icon="clock" label={d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })} />
+            {ev.doors_at ? <InfoChip icon="log-in" label={`Doors ${new Date(ev.doors_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} /> : null}
+            <InfoChip icon="clock" label={`Starts ${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} />
+            {ev.ends_at ? <InfoChip icon="moon" label={`Ends ${new Date(ev.ends_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} /> : null}
             <InfoChip icon="dollar-sign" label={`From $${ev.price}`} />
             <InfoChip icon="users" label={left > 0 ? `${left} spots left` : "Sold out"} />
             {ev.approval_required ? <InfoChip icon="shield" label="Host approval" /> : null}
@@ -153,6 +161,8 @@ export default function EventDetails() {
               </Text>
             </View>
           ) : null}
+
+          {user ? <RsvpCard ev={ev} /> : null}
 
           <Text style={styles.sectionTitle}>About</Text>
           <Text style={styles.description}>{ev.description}</Text>
@@ -174,7 +184,7 @@ export default function EventDetails() {
             </View>
           ) : null}
 
-          {ev.has_tables && !locked ? (
+          {ev.has_tables && !locked && user ? (
             <View
               testID="tables-section"
               onLayout={(e) => {
@@ -211,9 +221,11 @@ export default function EventDetails() {
             autoCapitalize="characters"
             style={styles.input}
           />
+          <PromoterBadge code={code} />
 
           <View style={styles.breakdown}>
             <Row label="Tickets" value={`$${gross.toFixed(2)}`} />
+            {ladiesOff > 0 ? <Row label="Ladies free spot" value={`−$${ladiesOff.toFixed(2)}`} /> : null}
             {discount > 0 ? <Row label={`${LEVEL_INFO[lvl].label} discount`} value={`−$${discount.toFixed(2)}`} /> : null}
             {dealOff > 0 ? <Row label={`Last-minute deal (${dealPct}%)`} value={`−$${dealOff.toFixed(2)}`} /> : null}
             <Row label="Platform fee (15%)" value={`$${fee.toFixed(2)}`} />
@@ -235,7 +247,9 @@ export default function EventDetails() {
           </Text>
         ) : null}
         {outcome ? <Text testID="join-outcome" style={{ color: colors.success, marginBottom: spacing.sm }}>{outcome}</Text> : null}
-        {locked ? (
+        {!user ? (
+          <LuxButton testID="event-signin-btn" label={ev.has_tables ? "Sign in to book tickets & tables" : "Sign in to book"} onPress={() => requireSignIn()} />
+        ) : locked ? (
           <LuxButton
             testID="unlock-event-btn"
             label={`Unlock with ${LEVEL_INFO[ev.min_level as Level].label}`}

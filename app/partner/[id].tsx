@@ -11,6 +11,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 import { api, PARTNER_LABELS } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
+import { PickupOrder } from "@/src/dining";
 import { useAuth } from "@/src/auth-context";
 import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
 
@@ -78,12 +79,15 @@ export default function PartnerDetails() {
           <View style={styles.heroBottom}>
             <Text style={styles.cat}>{(PARTNER_LABELS[p.category] ?? p.category).toUpperCase()} · VETTED PARTNER</Text>
             <Text style={styles.name}>{p.name}</Text>
-            <Text style={styles.meta}>{p.city} · ★ {p.rating.toFixed(1)} · ${p.base_price}/{p.price_unit}</Text>
+            <Text style={styles.meta}>{p.city}{p.country ? `, ${p.country}` : ""} · ★ {p.rating.toFixed(1)} · ${p.base_price}/{p.price_unit}</Text>
+            {p.accolade ? <Text style={styles.meta} testID="partner-accolade">🏅 {p.accolade}</Text> : null}
           </View>
         </View>
 
         <View style={styles.body}>
           <Text style={styles.description}>{p.description}</Text>
+          {p.kind && ["bakery", "patisserie", "desserts"].includes(p.kind) ? <PickupOrder partnerId={p.id} menu={p.menu} /> : null}
+          {p.kind && ["bakery", "patisserie", "desserts"].includes(p.kind) ? <Text style={styles.sectionTitle}>Or reserve a table</Text> : null}
 
           <Text style={styles.sectionTitle}>Date</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>

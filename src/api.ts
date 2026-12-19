@@ -38,7 +38,11 @@ export const tokenStore = { setItem, getItem, remove };
 const API_BASE = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api`;
 
 export type User = {
+  biz_active?: boolean;
   id: string;
+  ladies?: boolean;
+  bio?: string | null;
+  photo_url?: string | null;
   email: string;
   full_name: string;
   role: "guest" | "promoter" | "venue_owner" | "admin";
@@ -65,9 +69,36 @@ export type SignUpBody = {
   city?: string;
   marketing_opt_in: boolean;
   invite_code?: string;
+  ladies?: boolean;
 };
 
-export type Venue = {
+export type VenueInfo = {
+  owner_id?: string | null; gallery?: string[]; address?: string | null; website?: string | null; phone?: string | null;
+  email?: string | null; contact_phones?: string[]; promotions?: string | null; happy_hours?: string | null; ladies_fee?: number | null; birthday_perk?: string | null;
+  welcome_message?: string | null; auto_party_posts?: boolean; welcome_perk?: string | null;
+  health_grade?: string | null; cuisine?: string | null; dinner_settings?: DinnerSettings | null;
+  plan_badge?: string | null; plan_rank?: number | null; zip?: string | null; country?: string | null;
+};
+export type Profile = {
+  id: string; full_name: string; role: string; level: string; bio: string | null; photo_url: string | null; gallery: string[];
+  instagram: string | null; city: string | null; ladies: boolean;
+  badges?: { month: string; rank: number; label: string }[];
+  birthday?: string | null;
+  nearby_cities?: string[] | null;
+};
+export type Tally = {
+  ladies_checked_in: number; ladies_earnings: number; tickets_sold: number; ticket_earnings: number; tables_booked: number; table_earnings: number; total: number;
+};
+export type RsvpSummary = { counts: { going: number; maybe: number; no: number }; mine: "going" | "maybe" | "no" | null; going: { user_id: string; name: string }[] };
+export type SecurityRequest = {
+  id: string; provider_id: string; provider_name: string; owner_id: string | null; user_id: string; user_name: string; user_email: string;
+  user_phone: string | null; date: string; location: string; guards: number; armed: boolean; hours: number; notes: string | null;
+  status: "requested" | "quoted" | "accepted" | "deposit_paid" | "completed" | "paid"; quote: { price: number; message: string | null } | null;
+  deposit?: { amount: number } | null;
+  balance?: { amount: number } | null;
+  review?: { stars: number; comment: string | null } | null; created_at: string;
+};
+export type Venue = VenueInfo & {
   id: string;
   name: string;
   city: string;
@@ -104,6 +135,9 @@ export type EventItem = {
   has_tables: boolean;
   featured?: boolean;
   spotlight?: boolean;
+  doors_at?: string | null;
+  ends_at?: string | null;
+  series_id?: string | null;
 };
 
 export type Ticket = {
@@ -178,6 +212,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  appleSignIn: (identity_token: string, full_name?: string, email?: string | null) =>
+    request<{ access_token: string; user: User }>("/auth/apple", { method: "POST", body: JSON.stringify({ identity_token, full_name: full_name || undefined, email: email || undefined }) }),
   login: (email: string, password: string) =>
     request<{ access_token: string; user: User }>("/auth/login", {
       method: "POST",
@@ -204,7 +240,7 @@ export const api = {
   hostPayouts: () => request<{ owed: number; paid: number }>("/host/payouts"),
   hostEarnings: () => request<HostEarnings>("/host/earnings"),
   hostFeedback: () =>
-    request<{ average: number | null; count: number; items: { id: string; event_title: string; rating: number; comment: string | null; guest: string; created_at: string }[] }>(
+    request<{ average: number | null; count: number; items: { id: string; event_title: string; rating: number; comment: string | null; guest: string; created_at: string; reply?: { text: string; at: string } | null }[] }>(
       "/host/feedback",
     ),
   myInvites: () =>
@@ -267,9 +303,136 @@ export const api = {
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
   getEvent: (id: string) => request<EventItem>(`/events/${id}`),
 
-  listVenues: (q?: string) =>
-    request<Venue[]>(`/venues${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  listVenues: (q?: string, section?: string) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (section) p.set("section", section);
+    const s = p.toString();
+    return request<Venue[]>(`/venues${s ? `?${s}` : ""}`);
+  },
   getVenue: (id: string) => request<Venue>(`/venues/${id}`),
+  sections: () => request<string[]>("/sections"),
+  myProfile: () => request<Profile>("/me/profile"),
+  saveProfile: (p: Partial<Omit<Profile, "id" | "full_name" | "role" | "level">>) =>
+    request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(p) }),
+  userProfile: (uid: string) => request<Profile>(`/users/${uid}/profile`),
+  saveVenueInfo: (vid: string, info: Record<string, unknown>) =>
+    request<Venue>(`/host/venues/${vid}/info`, { method: "PUT", body: JSON.stringify(info) }),
+  promoterTally: () => request<Tally>("/promoter/tally"),
+  rsvps: (eid: string) => request<RsvpSummary>(`/events/${eid}/rsvps`),
+  rsvp: (eid: string, status: "going" | "maybe" | "no") =>
+    request<RsvpSummary>(`/events/${eid}/rsvp`, { method: "POST", body: JSON.stringify({ status }) }),
+  emailInvites: (eid: string, emails: string[], note?: string) =>
+    request<{ sent: number }>(`/events/${eid}/invite`, { method: "POST", body: JSON.stringify({ emails, note }) }),
+  securityRequests: () => request<SecurityRequest[]>("/security/requests"),
+  requestSecurity: (body: { provider_id: string; date: string; location: string; guards: number; armed: boolean; hours: number; notes?: string }) =>
+    request<SecurityRequest>("/security/requests", { method: "POST", body: JSON.stringify(body) }),
+  quoteSecurity: (rid: string, price: number, message?: string) =>
+    request<SecurityRequest>(`/security/requests/${rid}/quote`, { method: "PUT", body: JSON.stringify({ price, message }) }),
+  reviewSecurity: (rid: string, stars: number, comment?: string) =>
+    request<SecurityRequest>(`/security/requests/${rid}/review`, { method: "POST", body: JSON.stringify({ stars, comment }) }),
+  providerReviews: (vid: string) => request<ProviderReviewList>(`/venues/${vid}/reviews`),
+  guestReviews: (vid: string) => request<GuestReviewList>(`/venues/${vid}/guest-reviews`),
+  replyFeedback: (tid: string, reply: string) => request<{ reply: unknown }>(`/host/feedback/${tid}/reply`, { method: "PUT", body: JSON.stringify({ reply }) }),
+  replySecurityReview: (rid: string, reply: string) => request<{ reply: unknown }>(`/security/reviews/${rid}/reply`, { method: "PUT", body: JSON.stringify({ reply }) }),
+  birthdayWeek: () => request<{ active: boolean; days_until: number | null; venues: { id: string; name: string; city: string; image_url: string; birthday_perk: string }[] }>("/me/birthday-week"),
+  linkStats: () => request<{ code: string; total_opens: number; total_buyers: number; events: { event_id: string; title: string; date: string | null; opens: number; buyers: number; tickets: number; earnings: number; conversion: number | null }[] }>("/promoter/link-stats"),
+  rewardRegulars: (eid: string, perk: "entry" | "drink", top = 5, note?: string) =>
+    request<{ sent: number; skipped: number }>(`/host/events/${eid}/regulars/reward`, { method: "POST", body: JSON.stringify({ perk, top, note: note || undefined }) }),
+  hostDigest: () => request<{ venues: string[]; since: string; followers_gained: number; followers_total: number; updates_posted: number;
+    top_update: { id: string; venue_id: string; venue_name: string; text: string; likes: number; reply_count: number; created_at: string } | null;
+    best_night: { id: string; title: string; date: string; tickets_sold: number; venue_name?: string } | null } | null>("/host/digest"),
+  updateSuggestions: () => request<{ event_id: string; venue_id: string; title: string; date: string; text: string; publish_at: string | null; publish_label: string | null; image_url: string | null; auto: boolean }[]>("/host/update-suggestions"),
+  postSuggestedUpdate: (vid: string, text: string, event_id: string, publish_at?: string | null, image_url?: string | null) =>
+    request<VenueUpdate>(`/host/venues/${vid}/updates`, { method: "POST", body: JSON.stringify({ text, event_id, publish_at: publish_at || undefined, image_url: image_url || undefined }) }),
+  scheduleSlots: (vid: string) => request<{ key: string; label: string; at: string | null; full: string | null }[]>(`/host/venues/${vid}/schedule-slots`),
+  thankFollowers: (eid: string, perk: "entry" | "drink" = "drink", note?: string) =>
+    request<{ thanked: number; drinks: number; already_had_reward: number }>(`/host/events/${eid}/thank-followers`, { method: "POST", body: JSON.stringify({ perk, note: note || undefined }) }),
+  giftInvite: (vid: string) => request<{ code: string; url: string; remaining: number }>(`/me/gift-invite/${vid}`, { method: "POST" }),
+  giftInfo: (code: string) => request<{ venue_id: string; venue_name: string; from_name: string; perk: string | null; remaining: number }>(`/gift-invites/${code}`),
+  claimGift: (code: string) => request<{ ok: boolean; venue_id: string; perk: string }>(`/gift-invites/${code}/claim`, { method: "POST" }),
+  gradeChecks: () => request<{ id: string; name: string; city: string; category: string; health_grade: string; image_url?: string; website?: string; phone?: string }[]>("/admin/grade-checks"),
+  decideGrade: (vid: string, approve: boolean) => request<{ venue_id: string; grade_verified: boolean }>(`/admin/venues/${vid}/grade`, { method: "POST", body: JSON.stringify({ approve }) }),
+  reserveDinner: (vid: string, body: { date: string; time: string; party: number; note?: string; event_id?: string }) =>
+    request<Dinner>(`/venues/${vid}/dinner`, { method: "POST", body: JSON.stringify(body) }),
+  myDinners: () => request<Dinner[]>("/me/dinners"),
+  cancelDinner: (id: string) => request<{ ok: boolean }>(`/me/dinners/${id}/cancel`, { method: "POST" }),
+  hostDinners: () => request<Dinner[]>("/host/dinners"),
+  decideDinner: (id: string, status: "confirmed" | "declined") => request<{ id: string; status: string }>(`/host/dinners/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  dinnerParties: (date: string, city?: string) =>
+    request<{ id: string; title: string; date: string; venue_name: string; venue_id: string; city?: string; image_url?: string; price?: number; has_tables: boolean }[]>(
+      `/dinner-club/parties?date=${date}${city ? `&city=${encodeURIComponent(city)}` : ""}`),
+  pickupSlots: (pid: string, date: string) => request<{ time: string; left: number }[]>(`/partners/${pid}/pickup-slots?date=${date}`),
+  refundPickup: (id: string, reason?: string) => request<{ refund_status: string }>(`/host/pickups/${id}/refund`, { method: "POST", body: JSON.stringify({ reason: reason || undefined }) }),
+  dinnerSlots: (vid: string, date: string) => request<{ settings: DinnerSettings; closed: boolean; slots: { time: string; left: number }[] }>(`/venues/${vid}/dinner-slots?date=${date}`),
+  joinWaitlist: (vid: string, body: { date: string; time: string; party: number }) =>
+    request<{ ok: boolean; position: number }>(`/venues/${vid}/dinner-waitlist`, { method: "POST", body: JSON.stringify(body) }),
+  setDinnerSettings: (vid: string, body: DinnerSettings) => request<DinnerSettings>(`/host/venues/${vid}/dinner-settings`, { method: "PUT", body: JSON.stringify(body) }),
+  rebookDinner: (id: string) => request<Dinner>(`/me/dinners/${id}/rebook`, { method: "POST" }),
+  partyBoxes: (tableId: string) => request<{ partner_id: string; partner_name: string; city?: string; item: MenuItem }[]>(`/party-boxes?table_booking_id=${tableId}`),
+  orderPickup: (pid: string, body: { date: string; time: string; items?: string; lines?: { item_id: string; qty: number }[]; table_booking_id?: string }) => request<Pickup>(`/partners/${pid}/pickup`, { method: "POST", body: JSON.stringify(body) }),
+  myPickups: () => request<Pickup[]>("/me/pickups"),
+  cancelPickup: (id: string) => request<{ ok: boolean }>(`/me/pickups/${id}/cancel`, { method: "POST" }),
+  adminPickups: () => request<(Pickup & { guest_name?: string })[]>("/admin/pickups"),
+  setPickupStatus: (id: string, status: "ready" | "picked_up" | "cancelled") => request<{ id: string; status: string }>(`/admin/pickups/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  hostPickups: () => request<(Pickup & { guest_name?: string })[]>("/host/pickups"),
+  hostPickupStatus: (id: string, status: "ready" | "picked_up" | "delivered" | "cancelled") => request<{ id: string; status: string }>(`/host/pickups/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
+  myShops: () => request<{ id: string; name: string; city: string; kind: string; menu?: MenuItem[]; owner_id?: string }[]>("/host/shops"),
+  setMenu: (pid: string, items: { id?: string; name: string; price: number }[]) => request<{ menu: MenuItem[] }>(`/host/shops/${pid}/menu`, { method: "PUT", body: JSON.stringify({ items }) }),
+  assignShopOwner: (pid: string, email: string) => request<{ owner_name?: string }>(`/admin/partners/${pid}/owner`, { method: "POST", body: JSON.stringify({ email }) }),
+  reviewDinner: (id: string, rating: number, comment?: string) => request<{ ok: boolean }>(`/me/dinners/${id}/review`, { method: "POST", body: JSON.stringify({ rating, comment: comment || undefined }) }),
+  businessPlans: () => request<BusinessPlans>("/business/plans"),
+  cancelBusinessPlan: () => request<{ ok: boolean }>("/business/cancel", { method: "POST" }),
+  search: (q: string, where: string, type: string) =>
+    request<SearchResults>(`/search?q=${encodeURIComponent(q)}&where=${encodeURIComponent(where)}&type=${type}`),
+  welcomeResults: () => request<{ venue_id: string; venue_name: string; perk: string | null; gifts: number; used: number; came: number;
+    used_rate: number | null; came_rate: number | null }[]>("/host/welcome-results"),
+  setAutoPosts: (vid: string, on: boolean) => request<{ venue_id: string; auto_party_posts: boolean }>(`/host/venues/${vid}/auto-posts`, { method: "PUT", body: JSON.stringify({ on }) }),
+  partyPostStats: () => request<{ update_id: string; event_id: string; title: string; date: string; text: string; posted_at: string; auto: boolean;
+    tickets_after: number; buyers: number; from_followers: number; event_tickets: number; likes: number; replies: number }[]>("/host/party-post-stats"),
+  followerInsights: () => request<{ total: number; other: number; parties: { event_id: string; title: string; venue_name: string; date: string; followers: number; unthanked: number }[] }>("/host/follower-insights"),
+  useReward: (eid: string, tid: string) => request<{ ok: boolean }>(`/host/events/${eid}/guests/${tid}/reward-used`, { method: "POST" }),
+  venueUpdates: (vid: string) => request<VenueUpdate[]>(`/venues/${vid}/updates`),
+  followingUpdates: () => request<VenueUpdate[]>("/me/following/updates"),
+  postUpdate: (vid: string, text: string, image_url?: string, publish_at?: string) =>
+    request<VenueUpdate>(`/host/venues/${vid}/updates`, { method: "POST", body: JSON.stringify({ text, image_url: image_url || undefined, publish_at }) }),
+  scheduledUpdates: (vid: string) => request<(VenueUpdate & { publish_label: string })[]>(`/host/venues/${vid}/updates/scheduled`),
+  deleteUpdate: (vid: string, uid: string) => request<{ ok: boolean }>(`/host/venues/${vid}/updates/${uid}`, { method: "DELETE" }),
+  updatesInsights: () => request<{ month: string; posts: number; likes: number; replies: number;
+    top: { id: string; venue_id: string; venue_name: string; text: string; image_url: string | null; created_at: string; likes: number; reply_count: number; score: number }[] }>("/host/updates/insights"),
+  myWallet: () => request<WalletItem[]>("/me/wallet"),
+  likeUpdate: (uid: string, on: boolean) => request<VenueUpdate>(`/venue-updates/${uid}/like`, { method: on ? "POST" : "DELETE" }),
+  replyUpdate: (uid: string, text: string) => request<VenueUpdate>(`/venue-updates/${uid}/replies`, { method: "POST", body: JSON.stringify({ text }) }),
+  deleteUpdateReply: (uid: string, rid: string) => request<VenueUpdate>(`/venue-updates/${uid}/replies/${rid}`, { method: "DELETE" }),
+  myFollowing: () => request<{ venue_ids: string[] }>("/me/following"),
+  savedEvents: () => request<{ event_ids: string[] }>("/me/saved"),
+  saveEvent: (eid: string, saved: boolean) => request<{ saved: boolean }>(`/events/${eid}/save`, { method: "PUT", body: JSON.stringify({ saved }) }),
+  regulars: (eid: string) => request<{ venue_id: string; weeks: number; regulars: { user_id: string; name: string; photo_url: string | null; nights: number; last: string; vip: boolean }[] }>(`/host/events/${eid}/regulars`),
+  followState: (vid: string) => request<{ following: boolean; followers: number }>(`/venues/${vid}/follow`),
+  follow: (vid: string, on: boolean) => request<{ following: boolean; followers: number }>(`/venues/${vid}/follow`, { method: on ? "POST" : "DELETE" }),
+  promoterByCode: (code: string) =>
+    request<{ user_id: string; name: string; photo_url: string | null; badges: { month: string; rank: number; label: string }[] }>(`/promoters/by-code/${encodeURIComponent(code)}`),
+  birthdayPerk: (eid: string, tid: string, perk: "bottle" | "entry") =>
+    request<{ birthday_perk: unknown }>(`/host/events/${eid}/guests/${tid}/birthday-perk`, { method: "PUT", body: JSON.stringify({ perk }) }),
+  editSeries: (eid: string, body: Record<string, unknown>) =>
+    request<{ updated: number }>(`/host/events/${eid}/series`, { method: "PUT", body: JSON.stringify(body) }),
+  repeatEvent: (eid: string, weeks: number) =>
+    request<{ created: number; skipped: number; events: EventItem[] }>(`/host/events/${eid}/repeat`, { method: "POST", body: JSON.stringify({ weeks }) }),
+  duplicateEvent: (eid: string) => request<EventItem>(`/host/events/${eid}/duplicate`, { method: "POST", body: JSON.stringify({}) }),
+  statementCsv: async (year: number) => {
+    const token = await tokenStore.getItem();
+    const res = await fetch(`${API_BASE}/promoter/statement.csv?year=${year}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error("Couldn't build your statement");
+    return res.text();
+  },
+  editEvent: (eid: string, body: Record<string, unknown>) => request<EventItem>(`/host/events/${eid}`, { method: "PUT", body: JSON.stringify(body) }),
+  saveGuestNote: (eid: string, tid: string, note: string) =>
+    request<{ note: string }>(`/host/events/${eid}/guests/${tid}/note`, { method: "PUT", body: JSON.stringify({ note }) }),
+  completeSecurity: (rid: string) => request<SecurityRequest>(`/security/requests/${rid}/complete`, { method: "PUT" }),
+  promoterPayouts: () => request<PromoterPayouts>("/promoter/payouts"),
+  setPayoutSchedule: (schedule: "weekly" | "biweekly") =>
+    request<{ schedule: string; next_payout: string }>("/promoter/payout-schedule", { method: "PUT", body: JSON.stringify({ schedule }) }),
+  acceptSecurity: (rid: string) => request<SecurityRequest>(`/security/requests/${rid}/accept`, { method: "PUT" }),
 
   purchaseTicket: (body: {
     event_id: string;
@@ -344,8 +507,14 @@ export const api = {
   updatePrefs: (marketing_opt_in: boolean) =>
     request<User>("/me/preferences", { method: "PATCH", body: JSON.stringify({ marketing_opt_in }) }),
 
-  listPartners: (category?: string) =>
-    request<Partner[]>(`/partners${category ? `?category=${category}` : ""}`),
+  listPartners: (category?: string, kind?: string, q?: string) => {
+    const p = new URLSearchParams();
+    if (category) p.set("category", category);
+    if (kind) p.set("kind", kind);
+    if (q) p.set("q", q);
+    const s = p.toString();
+    return request<Partner[]>(`/partners${s ? `?${s}` : ""}`);
+  },
   getPartner: (id: string) => request<Partner>(`/partners/${id}`),
   requestPartnerBooking: (body: { partner_id: string; date: string; units: number; guests: number; notes?: string }) =>
     request<PartnerBooking>("/partner-bookings", { method: "POST", body: JSON.stringify(body) }),
@@ -360,6 +529,11 @@ export const api = {
     request<Article>("/admin/journal", { method: "POST", body: JSON.stringify(body) }),
   updateArticle: (id: string, body: ArticleInput) =>
     request<Article>(`/admin/journal/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  adminCreatePartner: (body: PartnerInput) =>
+    request<Partner>("/admin/partners", { method: "POST", body: JSON.stringify(body) }),
+  adminUpdatePartner: (id: string, body: PartnerInput) =>
+    request<Partner>(`/admin/partners/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  adminDeletePartner: (id: string) => request<void>(`/admin/partners/${id}`, { method: "DELETE" }),
   adminPartnerBookings: () => request<PartnerBooking[]>("/admin/partner-bookings"),
   setPartnerBookingStatus: (id: string, status: "confirmed" | "declined") =>
     request<PartnerBooking>(`/admin/partner-bookings/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
@@ -412,7 +586,29 @@ export type CheckoutBody =
   | { kind: "membership"; level: string; interval?: "month" | "year" }
   | { kind: "boost"; venue_id: string; plan: "week" | "month" }
   | { kind: "spotlight"; event_id: string; plan: "3days" | "week" }
-  | { kind: "gift"; level: "silver" | "gold"; recipient_email?: string; note?: string };
+  | { kind: "gift"; level: "silver" | "gold"; recipient_email?: string; note?: string }
+  | { kind: "security"; request_id: string }
+  | { kind: "pickup"; request_id: string }
+  | { kind: "dinner"; request_id: string }
+  | { kind: "business"; plan: string };
+export type ProviderReviewList = {
+  average: number | null; count: number;
+  reviews: { id: string; stars: number; comment: string | null; name: string; created_at: string; reply?: { text: string; at: string } | null }[];
+};
+export type GuestReviewList = {
+  average: number | null; count: number;
+  reviews: { id: string; rating: number; comment: string | null; event_title: string; name: string; created_at: string; reply?: { text: string; at: string } | null }[];
+};
+export type VenueUpdate = {
+  id: string; venue_id: string; venue_name: string; venue_image: string | null; text: string; image_url: string | null; created_at: string;
+  likes: number; liked: boolean; reply_count: number; replies: { id: string; name: string; text: string; created_at: string; mine: boolean }[];
+};
+export type WalletItem = { kind: "regular" | "birthday"; id: string; venue_id: string; venue_name: string; perk: string; title: string; created_at: string; ticket_id: string | null; date?: string; expires_at?: string; note?: string | null; source?: string };
+export type PromoterPayouts = {
+  schedule: "weekly" | "biweekly"; next_payout: string; balance: number; bank_connected: boolean;
+  months: { month: string; ladies: number; ladies_earnings: number; tickets: number; ticket_earnings: number; tables: number; table_earnings: number; total: number; paid_out: number }[];
+  payouts: { id: string; amount: number; net: number; status: string; scheduled: boolean; created_at: string }[];
+};
 export type MonthlyBoard = {
   month: string; bonus: number;
   entries: { user_id: string; full_name: string; guests: number; earnings: number }[];
@@ -423,13 +619,14 @@ export type Gift = {
   redeemed: boolean; redeemed_by_name: string | null; email_status?: string | null; created_at: string;
 };
 export type PushPrefs = { event_night: boolean; updates: boolean; concierge: boolean; sales: boolean; door_rush: boolean; table_offers: boolean };
-export type EmailPrefs = { reminders: boolean; receipts: boolean; feedback: boolean; offers: boolean; recap: boolean; summary: boolean; monthly: boolean; newsletter: boolean };
+export type EmailPrefs = { reminders: boolean; receipts: boolean; feedback: boolean; offers: boolean; recap: boolean; summary: boolean; monthly: boolean; payouts: boolean; newsletter: boolean };
 export type HostDeal = {
   pct: number; sent_to: number; sent_at: string; expires_at: string | null; expired: boolean; buyers: number; tickets: number; revenue: number;
 };
 export type GuestHit = {
   ticket_id: string; name: string; email: string; quantity: number; checked_in: boolean; checked_in_at: string | null;
   vip: boolean; vip_note: string | null; user_id: string | null;
+  photo_url?: string | null; bio?: string | null; city?: string | null; ladies?: boolean; ladies_free?: boolean; note?: string | null; visits?: number; last_visit?: string | null; spend?: number | null; favorite_table?: string | null; birthday_soon?: boolean; birthday_perk?: string | null; reward?: string | null;
 };
 export type ShiftStaff = { staff_id: string; name: string; email: string; status: string; every_night: boolean; on_shift: boolean };
 export type DealLevel = { pct: number; deals: number; sent_to: number; buyers: number; tickets: number; revenue: number; conversion: number };
@@ -480,6 +677,10 @@ export type AdminPayouts = {
 };
 
 export type Partner = {
+  menu?: MenuItem[];
+  kind?: string | null;
+  country?: string | null;
+  accolade?: string | null;
   id: string;
   name: string;
   category: string;
@@ -492,6 +693,8 @@ export type Partner = {
   public_price: number;
   min_level: string;
 };
+
+export type PartnerInput = Omit<Partner, "id">;
 
 export type PartnerBooking = {
   id: string;
@@ -583,4 +786,26 @@ export const PARTNER_LABELS: Record<string, string> = {
   exotic_car: "Exotic Cars",
   chef: "Private Chefs",
   security: "Security",
+  fine_dining: "Fine Cuisine & Luxe Eateries",
+};
+export const DINING_KINDS: Record<string, string> = {
+  fine_dining: "Fine Dining", bakery: "Bakeries", desserts: "Desserts", patisserie: "Pastries & Patisseries",
+};
+
+export type Dinner = { id: string; venue_id: string; venue_name: string; user_id: string; guest_name?: string; date: string; time: string;
+  party: number; note?: string | null; status: string; event_id?: string | null; event_title?: string | null; reviewed?: boolean; past?: boolean;
+  deposit?: number; deposit_paid?: boolean; deposit_refund?: string | null };
+export type Pickup = { id: string; code: string; partner_id: string; partner_name: string; city?: string; date: string; time: string; items: string; status: string;
+  total?: number; paid?: boolean; refund_status?: string; table_note?: string | null };
+export type MenuItem = { id: string; name: string; price: number; party_box?: boolean };
+export type DinnerSettings = { open: string; close: string; max_tables: number; deposit_party?: number; deposit_amount?: number;
+  closed_weekdays?: number[]; closed_dates?: string[] };
+export type BusinessPlan = { key: string; name: string; price: number; venues: number | null; perks: string[]; badge?: string | null;
+  early_price: number; early_life_price: number };
+export type BusinessPlans = { plans: BusinessPlan[]; trial_days: number; early_spots_left: number; early_first_months: number;
+  me: { active: boolean; plan?: string | null; status?: string | null; comp: boolean; early: boolean; trial_available: boolean; renews_at?: string | null; venue_limit?: number | null } };
+export type SearchResults = {
+  events: { id: string; title: string; date: string; venue_name: string; venue_id: string; city?: string; image_url?: string; price?: number }[];
+  venues: { id: string; name: string; city: string; state?: string; country?: string; zip?: string; category: string; image_url?: string; rating?: number; health_grade?: string; plan_badge?: string | null; cuisine?: string }[];
+  luxe: { id: string; name: string; city: string; country?: string; category: string; kind?: string; image_url?: string; rating?: number; accolade?: string; base_price?: number; price_unit?: string }[];
 };

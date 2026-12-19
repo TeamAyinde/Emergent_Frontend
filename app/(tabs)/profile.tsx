@@ -147,6 +147,28 @@ export default function Profile() {
           <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
 
+        <Pressable testID="wallet-btn" onPress={() => router.push("/wallet")} style={styles.prefRow}>
+          <View style={styles.rowIcon}>
+            <FeatherIcon name="gift" size={16} color={colors.brandPrimary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>My rewards wallet</Text>
+            <Text style={styles.rowSub}>Free entries, drinks and birthday perks from venues</Text>
+          </View>
+          <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+
+        <Pressable testID="my-dinners-btn" onPress={() => router.push("/my-dinners")} style={styles.prefRow}>
+          <View style={styles.rowIcon}>
+            <FeatherIcon name="coffee" size={16} color={colors.brandPrimary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>Dining & pickups</Text>
+            <Text style={styles.rowSub}>Dinner reservations and pastry pickup orders</Text>
+          </View>
+          <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+
         <Pressable testID="gifts-btn" onPress={() => router.push("/gifts")} style={styles.prefRow}>
           <View style={styles.rowIcon}>
             <FeatherIcon name="gift" size={16} color={colors.brandPrimary} />
@@ -268,6 +290,11 @@ export default function Profile() {
                 <Text style={styles.rowTitle} numberOfLines={1}>{t.event_title} · {t.table_id}</Text>
                 <Text style={styles.rowSub}>{t.section} · party of {t.party_size} · ${t.total.toFixed(0)}</Text>
               </View>
+              {new Date(t.event_date) > new Date() && !["cancelled", "refunded"].includes(t.status) ? (
+                <Pressable testID={`party-box-btn-${t.id}`} onPress={() => router.push(`/party-box/${t.id}`)} hitSlop={6} style={styles.boxBtn}>
+                  <Text style={styles.boxText}>🎉 Party box</Text>
+                </Pressable>
+              ) : null}
             </View>
           ))}
           {pendingReqs.map((r) => (
@@ -356,6 +383,17 @@ export default function Profile() {
           </Pressable>
         ) : null}
 
+        <Pressable testID="edit-profile-btn" onPress={() => router.push("/edit-profile")} style={styles.prefRow}>
+          <View style={styles.rowIcon}>
+            <FeatherIcon name="user" size={16} color={colors.brandPrimary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>Edit profile</Text>
+            <Text style={styles.rowSub}>Photo, bio, gallery{user?.ladies ? " · Ladies' access on" : ""}</Text>
+          </View>
+          <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+
         <Pressable testID="help-support-btn" onPress={() => router.push("/support")} style={styles.prefRow}>
           <View style={styles.rowIcon}>
             <FeatherIcon name="life-buoy" size={16} color={colors.brandPrimary} />
@@ -443,4 +481,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   logoutText: { color: colors.brandSecondary, fontSize: 14, fontWeight: "700" },
+  boxBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm },
+  boxText: { color: colors.brandPrimary, fontWeight: "800", fontSize: 12 },
 });

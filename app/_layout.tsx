@@ -14,6 +14,7 @@ import { queryClient } from "@/src/query-client";
 import { AuthProvider, useAuth } from "@/src/auth-context";
 import { colors } from "@/src/theme";
 import { setupPush } from "@/src/push";
+import { returnTo } from "@/src/sign-in-prompt";
 
 LogBox.ignoreAllLogs(true);
 
@@ -48,7 +49,9 @@ try {
   Image.resolveAssetSource(require("../assets/images/icon.png"));
 } catch {}
 
-let pendingPath: string | null = null; // deep link opened while signed out (e.g. feedback email)
+// Visitors can look around these without an account; everything else asks them to sign in first
+const BROWSABLE = ["search", "event", "venue"];
+let hadUser = false; // after a sign-out we don't remember the last screen for the next account
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -59,13 +62,20 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
     const inAuth = segments[0] === "(auth)";
-    if (!user && !inAuth) {
-      if (pathname && pathname !== "/" && !pathname.startsWith("/payment-result")) pendingPath = pathname;
+    const first = segments[0] as string | undefined;
+    const second = segments[1] as string | undefined;
+    const browsable = !first || (first === "(tabs)" && (!second || second === "venues")) || BROWSABLE.includes(first);
+    if (!user && !inAuth && !browsable) {
+      // returnTo: deep link opened while signed out (e.g. feedback email), restored after sign-in
+      if (!hadUser && pathname && pathname !== "/" && !pathname.startsWith("/payment-result")) returnTo.path = pathname;
       router.replace("/(auth)/welcome");
-    } else if (user && inAuth) {
-      const next = pendingPath;
-      pendingPath = null;
-      router.replace((next ?? "/(tabs)") as any);
+    }
+    if (user) hadUser = true;
+    if (user && inAuth) {
+      const next = returnTo.path;
+      returnTo.path = null;
+      // businesses without a plan pick one first (7 days free)
+      router.replace((user.role === "venue_owner" && !user.biz_active ? "/business-plans" : next ?? "/(tabs)") as any);
     }
   }, [user, loading, segments, pathname, router]);
 

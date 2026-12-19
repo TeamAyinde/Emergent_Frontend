@@ -74,6 +74,9 @@ export default function PaymentResult() {
     else if (st?.kind === "boost") router.replace("/host");
     else if (st?.kind === "spotlight") router.replace("/(tabs)");
     else if (st?.kind === "gift") router.replace("/gifts");
+    else if (st?.kind === "security") router.replace("/security");
+    else if (st?.kind === "business") router.replace("/host");
+    else if (st?.kind === "pickup" || st?.kind === "dinner") router.replace("/my-dinners");
     else router.replace("/(tabs)/profile");
   }
 
@@ -118,7 +121,7 @@ export default function PaymentResult() {
         {status === "paid" ? (
           <LuxButton
             testID="payment-continue-btn"
-            label={st?.kind === "ticket" ? "View my ticket" : st?.kind === "membership" ? "Go to my profile" : st?.kind === "boost" ? "Back to Host Studio" : st?.kind === "spotlight" ? "See it on the feed" : st?.kind === "gift" ? "Get the gift code" : "See my booking"}
+            label={st?.kind === "ticket" ? "View my ticket" : st?.kind === "membership" ? "Go to my profile" : st?.kind === "boost" ? "Back to Host Studio" : st?.kind === "spotlight" ? "See it on the feed" : st?.kind === "gift" ? "Get the gift code" : st?.kind === "security" ? "Back to security" : "See my booking"}
             onPress={goToResult}
           />
         ) : (

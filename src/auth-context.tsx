@@ -1,3 +1,4 @@
+import { queryClient } from "./query-client";
 import React, {
   createContext,
   useCallback,
@@ -40,6 +41,7 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (body: SignUpBody) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  signInWithApple: (identityToken: string, fullName?: string, email?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -126,6 +128,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [exchange]);
 
+  const signInWithApple = useCallback(async (identityToken: string, fullName?: string, email?: string | null) => {
+    const res = await api.appleSignIn(identityToken, fullName, email);
+    await tokenStore.setItem(res.access_token);
+    setUser(res.user);
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password);
     await tokenStore.setItem(res.access_token);
@@ -140,6 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await tokenStore.remove();
+    queryClient.clear();  // never show the previous account's data
     setUser(null);
   }, []);
 
@@ -151,8 +160,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signInWithGoogle, signOut, refresh }),
-    [user, loading, signIn, signUp, signInWithGoogle, signOut, refresh],
+    () => ({ user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh }),
+    [user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

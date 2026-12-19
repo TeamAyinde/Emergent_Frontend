@@ -4,6 +4,9 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
+import { FlyerPicker } from "@/src/flyer-picker";
+import { RegularsCard } from "@/src/regulars-card";
+import { RepeatCard } from "@/src/repeat-card";
 import { api, EventRequest } from "@/src/api";
 import { DealCard } from "@/src/deal-card";
 import { SummaryCard } from "@/src/summary-card";
@@ -31,6 +34,15 @@ export default function HostEvent() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["host-event", id] }),
   });
 
+  const dup = useMutation({
+    mutationFn: () => api.duplicateEvent(id!),
+    onSuccess: (copy) => {
+      qc.invalidateQueries({ queryKey: ["host-events"] });
+      qc.invalidateQueries({ queryKey: ["events"] });
+      router.push(`/host/edit-event/${copy.id}?copied=1`);
+    },
+  });
+
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
@@ -38,6 +50,12 @@ export default function HostEvent() {
           <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>{ev?.title ?? "Event"}</Text>
+        <Pressable testID="host-duplicate-btn" disabled={dup.isPending} onPress={() => dup.mutate()} style={styles.iconBtn}>
+          {dup.isPending ? <ActivityIndicator color={colors.brandPrimary} /> : <FeatherIcon name="copy" size={18} color={colors.brandPrimary} />}
+        </Pressable>
+        <Pressable testID="host-edit-btn" onPress={() => router.push(`/host/edit-event/${id}`)} style={styles.iconBtn}>
+          <FeatherIcon name="edit-2" size={18} color={colors.brandPrimary} />
+        </Pressable>
         <Pressable testID="host-live-btn" onPress={() => router.push(`/host/live/${id}`)} style={styles.iconBtn}>
           <FeatherIcon name="activity" size={18} color={colors.brandPrimary} />
         </Pressable>
@@ -53,6 +71,14 @@ export default function HostEvent() {
             <DealCard eventId={id!} spotsLeft={(ev.capacity ?? 200) - ev.tickets_sold} upcoming={new Date(ev.date) > new Date()} />
           ) : null}
           {ev && new Date(ev.date) < new Date() ? <SummaryCard eventId={id!} /> : null}
+          {ev ? (
+            <View style={styles.flyerCard} testID="host-flyer-card">
+              <Text style={styles.flyerTitle}>Event flyer</Text>
+              <FlyerPicker eventId={id!} testID="host-flyer" />
+            </View>
+          ) : null}
+          {ev ? <RegularsCard eventId={id!} /> : null}
+          {ev ? <RepeatCard eventId={id!} weekday={new Date(ev.date).toLocaleDateString("en", { weekday: "long" })} /> : null}
           {ev && new Date(ev.date).getTime() > Date.now() - 12 * 3600 * 1000 ? <ShiftsCard eventId={id!} /> : null}
           <Section title={`Requests & waitlist (${pending.length})`}>
             {pending.length === 0 ? <Text style={styles.muted}>Nobody waiting.</Text> : null}
@@ -154,4 +180,6 @@ const styles = StyleSheet.create({
   pillOk: { backgroundColor: colors.success, color: colors.onSuccess },
   pillWait: { backgroundColor: colors.surfaceTertiary, color: colors.onSurfaceTertiary },
   pillGold: { backgroundColor: colors.brandTertiary, color: colors.brandPrimary },
+  flyerCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
+  flyerTitle: { color: colors.onSurface, fontSize: 17, fontWeight: "800" },
 });

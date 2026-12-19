@@ -1,12 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StyleSheet, Text, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "./api";
+import { ReplyBox } from "./reply-box";
 import { colors, radius, spacing } from "./theme";
 
 /** Host Studio: what guests said after their night. */
 export function HostFeedbackCard() {
+  const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["host-feedback"], queryFn: api.hostFeedback });
   if (!data) return null;
   return (
@@ -29,6 +31,8 @@ export function HostFeedbackCard() {
           </View>
           {f.comment ? <Text style={styles.comment}>“{f.comment}”</Text> : null}
           <Text style={styles.muted} numberOfLines={1}>{f.guest} · {f.event_title}</Text>
+          <ReplyBox testID={`host-feedback-reply-${f.id}`} reply={f.reply} canReply onSave={(t) => api.replyFeedback(f.id, t)}
+            onSaved={() => qc.invalidateQueries({ queryKey: ["host-feedback"] })} />
         </View>
       ))}
     </View>

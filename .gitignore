@@ -41,5 +41,7 @@ app-example
 
 # env
 .env
+.env.*
+!.env.example
 
 google-services.json

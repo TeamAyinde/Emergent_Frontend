@@ -9,6 +9,7 @@ import { api, PARTNER_LABELS } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
+import { AdminPickupsCard, GradeChecksCard } from "@/src/dining";
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -74,6 +75,8 @@ export default function AdminDashboard() {
           <ActivityIndicator color={colors.brandPrimary} />
         ) : (
           <>
+            <GradeChecksCard />
+            <AdminPickupsCard />
             <View style={styles.revCard} testID="admin-revenue">
               <Text style={styles.eyebrow}>PLATFORM REVENUE</Text>
               <Text style={styles.big}>${o.revenue_total.toFixed(2)}</Text>
@@ -100,6 +103,11 @@ export default function AdminDashboard() {
           <View style={styles.rowBetween}>
             <Text style={styles.cardTitle}>Concierge & hosting</Text>
           </View>
+          <Pressable testID="admin-partners-btn" onPress={() => router.push("/admin/partners")} style={styles.listRow}>
+            <FeatherIcon name="star" size={18} color={colors.brandPrimary} />
+            <Text style={[styles.rowTitle, { flex: 1 }]}>Luxe partners · add & edit</Text>
+            <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
           <Pressable testID="admin-inbox-btn" onPress={() => router.push("/admin/inbox")} style={styles.listRow}>
             <FeatherIcon name="message-circle" size={18} color={colors.brandPrimary} />
             <Text style={[styles.rowTitle, { flex: 1 }]}>Concierge inbox</Text>

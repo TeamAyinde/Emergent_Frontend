@@ -4,9 +4,12 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
+import { UpdatesInsightCard } from "@/src/updates-insight-card";
+import { FollowerInsightsCard, HostDigestCard, PartyPostStatsCard, PartyPostsCard, WelcomeResultsCard } from "@/src/host-week";
 import { api } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
+import { BusinessPlanCard } from "@/src/business-plan-card";
 import { BoostCard } from "@/src/boost-card";
 import { EarningsCard } from "@/src/earnings-card";
 import { HostFeedbackCard } from "@/src/host-feedback-card";
@@ -39,13 +42,28 @@ export default function HostStudio() {
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl, gap: spacing.md }}
           ListHeaderComponent={
             <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
+              <BusinessPlanCard />
               <LuxButton testID="host-new-event-btn" label="Post a new event" onPress={() => router.push("/host/new-event")} />
+              <LuxButton testID="host-dinners-btn" variant="secondary" label="Dinner reservations" onPress={() => router.push("/host/dinners")} />
+              <LuxButton testID="host-pickups-btn" variant="secondary" label="Pastry pickups & menu" onPress={() => router.push("/host/pickups")} />
               <EarningsCard />
               <HostFeedbackCard />
+              <PartyPostsCard />
+              <PartyPostStatsCard />
+              <HostDigestCard />
+              <UpdatesInsightCard />
+              <FollowerInsightsCard />
+              <WelcomeResultsCard />
               <Text style={styles.muted}>
                 {venues?.length ? `Your venues: ${venues.map((v) => v.name).join(", ")}` : "Add your venue when you post your first event."}
               </Text>
               {venues?.length ? <Text style={styles.section}>Featured boosts</Text> : null}
+              {venues?.map((v) => (
+                <Pressable key={`info-${v.id}`} testID={`edit-venue-info-${v.id}`} onPress={() => router.push(`/host/venue-info/${v.id}`)}
+                  style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: 999, borderWidth: 1, borderColor: colors.brandPrimary }}>
+                  <Text style={{ color: colors.brandPrimary, fontWeight: "800" }}>Edit {v.name} profile, contacts & deals</Text>
+                </Pressable>
+              ))}
               {venues?.map((v) => <BoostCard key={v.id} venue={v} />)}
               {venues ? <DoorStaffCard venues={venues} /> : null}
               <MonthReportCard />

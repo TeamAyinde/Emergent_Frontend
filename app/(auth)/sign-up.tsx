@@ -24,7 +24,7 @@ type Role = User["role"];
 const ROLES: { value: Exclude<Role, "admin">; label: string; blurb: string }[] = [
   { value: "guest", label: "Guest", blurb: "Buy tickets, book tables, get deals." },
   { value: "promoter", label: "Promoter", blurb: "Earn cash on every guest you bring." },
-  { value: "venue_owner", label: "Venue", blurb: "Host events, hire promoters, grow." },
+  { value: "venue_owner", label: "Business · Venue · Host", blurb: "Clubs, bars, restaurants, shops & hosts — 7 days free." },
 ];
 
 const TIERS: { value: string; label: string; blurb: string; price: string }[] = [
@@ -49,6 +49,7 @@ export default function SignUp() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [optIn, setOptIn] = useState(true);
+  const [ladies, setLadies] = useState(false);
   const [invite, setInvite] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,14 +62,15 @@ export default function SignUp() {
     }
     setBusy(true);
     try {
-      const membership_tier = role === "venue_owner" ? "venue" : tier;
+      // ladies get free Bronze — no card at sign-up
+      const membership_tier = role === "venue_owner" ? "venue" : role === "guest" && ladies && level === "bronze" ? "member" : tier;
       await signUp({
         email: email.trim(), password, full_name: name.trim(), role, membership_tier,
-        phone: phone.trim() || undefined, city: city.trim() || undefined, marketing_opt_in: optIn,
+        phone: phone.trim() || undefined, city: city.trim() || undefined, marketing_opt_in: optIn, ladies,
         invite_code: role === "guest" ? invite.trim() || undefined : undefined,
       });
       // every paid plan is a monthly card subscription; gentlemen get 7 days free before the first charge
-      if (role !== "venue_owner" && !(level === "bronze" && tier === "free_girl")) {
+      if (role !== "venue_owner" && !(level === "bronze" && (tier === "free_girl" || (role === "guest" && ladies)))) {
         try {
           await startCheckout({ kind: "membership", level }, router);
         } catch {
@@ -76,7 +78,7 @@ export default function SignUp() {
         }
         return;
       }
-      router.replace("/(tabs)");
+      router.replace(role === "venue_owner" ? "/business-plans" : "/(tabs)");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Sign up failed");
     } finally {
@@ -181,6 +183,14 @@ export default function SignUp() {
                 </View>
                 <Text style={styles.optinText}>
                   Send me the Nocturne Journal, member deals and event invites. Unsubscribe anytime in Profile.
+                </Text>
+              </Pressable>
+              <Pressable testID="signup-ladies" accessibilityRole="checkbox" accessibilityState={{ checked: ladies }} onPress={() => setLadies(!ladies)} style={styles.optin}>
+                <View style={[styles.box, ladies && styles.boxOn]}>
+                  {ladies ? <Text style={styles.check}>✓</Text> : null}
+                </View>
+                <Text style={styles.optinText}>
+                  I&apos;m a lady: give me free entry on Ladies Free Guest Lists (ID checked at the door).
                 </Text>
               </Pressable>
               {err ? <Text style={styles.err} testID="signup-error">{err}</Text> : null}

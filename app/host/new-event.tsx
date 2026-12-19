@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { buildTimes, DOORS, ENDS, hourLabel, START_HOURS, timeOf } from "@/src/event-times";
 import { Level, LEVEL_INFO } from "@/src/levels";
+import { PhotoButton } from "@/src/photo-button";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
@@ -19,7 +21,7 @@ const COVERS = [
   U + "photo-1574391884720-bbc3740c59d1?w=1400&q=80",
   U + "photo-1514933651103-005eec06c04b?w=1400&q=80",
 ];
-const TIMES = [19, 20, 21, 22, 23];
+
 const TAGS = ["DJ", "VIP", "Open Bar", "Live Music", "Dress Code", "Latin", "Hip-Hop", "House"];
 
 export default function NewEvent() {
@@ -34,6 +36,8 @@ export default function NewEvent() {
   const [price, setPrice] = useState("40");
   const [day, setDay] = useState(0);
   const [hour, setHour] = useState(22);
+  const [doorsMin, setDoorsMin] = useState("60");
+  const [endHrs, setEndHrs] = useState("5");
   const [cover, setCover] = useState(COVERS[0]);
   const [tags, setTags] = useState<string[]>(["DJ"]);
   const [level, setLevel] = useState<Level>("bronze");
@@ -56,6 +60,8 @@ export default function NewEvent() {
     return d;
   });
 
+  const { start, doors, ends } = buildTimes(days[day], hour, doorsMin, endHrs);
+
   async function submit() {
     setErr("");
     if (!title.trim()) return setErr("Give your event a title");
@@ -70,10 +76,8 @@ export default function NewEvent() {
         vid = v.id;
         await refetchVenues();
       }
-      const date = new Date(days[day]);
-      date.setHours(hour, 0, 0, 0);
       const ev = await api.createEvent({
-        title: title.trim(), venue_id: vid, date: date.toISOString(), price: p, image_url: cover,
+        title: title.trim(), venue_id: vid, date: start.toISOString(), doors_at: doors.toISOString(), ends_at: ends ? ends.toISOString() : null, price: p, image_url: cover,
         description: desc.trim() || "An unforgettable night. Dress to impress.", tags, min_level: level,
         capacity: Math.max(1, parseInt(capacity, 10) || 150), approval_required: approval, plus_one_limit: plusOnes,
         guest_list_visible: showGuests, table_min_spend: tables ? Math.max(0, parseFloat(tableMin) || 0) || null : null,
@@ -126,7 +130,13 @@ export default function NewEvent() {
               <Image source={c} style={StyleSheet.absoluteFill} contentFit="cover" />
             </Pressable>
           ))}
+          {!COVERS.includes(cover) ? (
+            <View testID="cover-custom" style={[styles.cover, styles.coverOn]}>
+              <Image source={cover} style={StyleSheet.absoluteFill} contentFit="cover" />
+            </View>
+          ) : null}
         </ScrollView>
+        <PhotoButton testID="cover-upload" label="Upload your own cover" onUploaded={setCover} />
 
         <Label t="Date" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
@@ -137,7 +147,19 @@ export default function NewEvent() {
             </Pressable>
           ))}
         </ScrollView>
-        <Chips items={TIMES.map((h) => ({ key: String(h), label: `${h > 12 ? h - 12 : h} PM` }))} value={String(hour)} onChange={(v) => setHour(Number(v))} prefix="time" />
+        <Label t="Starts" />
+        <Chips items={START_HOURS.map((h) => ({ key: String(h), label: hourLabel(h) }))} value={String(hour)} onChange={(v) => setHour(Number(v))} prefix="time" />
+        <Label t="Doors open" />
+        <Chips items={DOORS} value={doorsMin} onChange={setDoorsMin} prefix="doors" />
+        <Label t="Ends" />
+        <Chips items={ENDS} value={endHrs} onChange={setEndHrs} prefix="ends" />
+        <View style={styles.when} testID="new-event-when">
+          <FeatherIcon name="clock" size={16} color={colors.brandPrimary} />
+          <Text style={styles.whenText}>
+            {start.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })} · Doors {timeOf(doors)} · Starts {timeOf(start)}
+            {ends ? ` · Ends ${timeOf(ends)}` : ""}
+          </Text>
+        </View>
 
         <Label t="Ticket price ($)" />
         <Input testID="new-event-price" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
@@ -232,4 +254,6 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 48 },
   toggleText: { color: colors.onSurface, fontSize: 15 },
   err: { color: colors.error, fontSize: 13 },
+  when: { flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.brandTertiary },
+  whenText: { color: colors.onSurface, fontSize: 14, fontWeight: "700", flex: 1 },
 });

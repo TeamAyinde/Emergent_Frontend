@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -15,10 +14,20 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
+import { PhotoPager } from "@/src/photo-pager";
+import { FollowButton } from "@/src/follow-button";
+import { GiftClaim } from "@/src/gift-share";
+import { DinnerReserve } from "@/src/dining";
+import { GuestReviews } from "@/src/guest-reviews";
+import { ProviderReviews } from "@/src/provider-reviews";
+import { ReviewHighlight } from "@/src/review-highlight";
+import { VenueUpdates } from "@/src/venue-updates";
+import { VenueInfoBlock } from "@/src/venue-info";
 import { api } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 import { useAuth } from "@/src/auth-context";
+import { useRequireSignIn } from "@/src/sign-in-prompt";
 import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
 import { startCheckout } from "@/src/payments";
 
@@ -29,13 +38,14 @@ const SERVICES = [
 ];
 
 export default function VenueDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, gift, dinner_date, dinner_time } = useLocalSearchParams<{ id: string; gift?: string; dinner_date?: string; dinner_time?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [service, setService] = useState(SERVICES[0]);
   const [party, setParty] = useState("4");
   const [notes, setNotes] = useState("");
   const { user } = useAuth();
+  const requireSignIn = useRequireSignIn();
   const lvl = (user?.level ?? "bronze") as Level;
   const nights = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
@@ -46,6 +56,9 @@ export default function VenueDetails() {
   const [night, setNight] = useState(0);
 
   const { data: v, isLoading } = useQuery({ queryKey: ["venue", id], queryFn: () => api.getVenue(id!) });
+  const isGuard = v?.category === "Private Security";
+  const isRestaurant = /restaurant|eatery|bistro|grill|steakhouse|trattoria|brasserie|dining|sushi|kitchen/i.test(v?.category ?? "");
+  const { data: rev } = useQuery({ queryKey: ["provider-reviews", id], queryFn: () => api.providerReviews(id!), enabled: isGuard });
   const book = useMutation({
     mutationFn: () =>
       startCheckout(
@@ -77,8 +90,9 @@ export default function VenueDetails() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={{ paddingBottom: 160 }}>
         <View style={styles.hero}>
-          <Image source={v.image_url} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <PhotoPager photos={[v.image_url, ...(v.gallery ?? []).filter((u) => u !== v.image_url)]} height={380} top={insets.top + spacing.sm + 6} testID="venue-gallery" />
           <LinearGradient
+            pointerEvents="none"
             colors={["rgba(9,9,11,0.5)", "transparent", "rgba(9,9,11,1)"]}
             locations={[0, 0.4, 1]}
             style={StyleSheet.absoluteFill}
@@ -90,8 +104,8 @@ export default function VenueDetails() {
           >
             <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
           </Pressable>
-          <View style={styles.heroBottom}>
-            <Text style={styles.cat}>{v.category.toUpperCase()}</Text>
+          <View style={styles.heroBottom} pointerEvents="none">
+            <Text style={styles.cat}>{[v.category, v.cuisine].filter(Boolean).join(" · ").toUpperCase()}{v.health_grade ? ` · GRADE ${v.health_grade}` : ""}</Text>
             <Text style={styles.name}>{v.name}</Text>
             <View style={styles.metaRow}>
               <FeatherIcon name="map-pin" size={13} color={colors.muted} />
@@ -99,8 +113,8 @@ export default function VenueDetails() {
               <Text style={styles.metaDot}>·</Text>
               <FeatherIcon name="star" size={13} color={colors.brandPrimary} />
               <Text style={styles.meta} testID="venue-guest-rating">
-                {(v.guest_rating ?? v.rating).toFixed(1)}
-                {v.guest_rating_count ? ` · ${v.guest_rating_count} guest rating${v.guest_rating_count === 1 ? "" : "s"}` : ""}
+                {isGuard && rev?.count ? `${rev.average?.toFixed(1)} · ${rev.count} client review${rev.count === 1 ? "" : "s"}` : (
+                  `${(v.guest_rating ?? v.rating).toFixed(1)}${v.guest_rating_count ? ` · ${v.guest_rating_count} guest rating${v.guest_rating_count === 1 ? "" : "s"}` : ""}`)}
               </Text>
               <Text style={styles.metaDot}>·</Text>
               <Text style={styles.meta}>{v.price_range}</Text>
@@ -109,9 +123,23 @@ export default function VenueDetails() {
         </View>
 
         <View style={styles.body}>
+          {gift ? <GiftClaim code={gift} signedIn={!!user} /> : null}
+          {user ? <FollowButton venueId={v.id} /> : null}
+          <ReviewHighlight venueId={v.id} security={isGuard} />
+          <VenueUpdates venueId={v.id} isOwner={!!user && (user.role === "admin" || user.id === v.owner_id)} />
           <Text style={styles.sectionTitle}>About the venue</Text>
           <Text style={styles.description}>{v.description}</Text>
+          <VenueInfoBlock v={v} />
+          {v.category === "Private Security" ? (
+            <LuxButton testID="venue-security-quote" label="Request a security quote" onPress={() => router.push(`/security?provider=${v.id}`)} />
+          ) : null}
+          {v.category === "Private Security"
+            ? <ProviderReviews venueId={v.id} isOwner={!!user && (user.role === "admin" || user.id === v.owner_id)} />
+            : <GuestReviews venueId={v.id} isOwner={!!user && (user.role === "admin" || user.id === v.owner_id)} />}
 
+          {isGuard ? null : isRestaurant ? (
+            <DinnerReserve venueId={v.id} city={v.city} signedIn={!!user} initialDate={dinner_date} initialTime={dinner_time} />
+          ) : (<>
           <Text style={styles.sectionTitle}>Reserve</Text>
           <View style={styles.servicesRow}>
             {SERVICES.map((s) => (
@@ -172,16 +200,20 @@ export default function VenueDetails() {
             <View style={styles.sep} />
             <Row label="Total deposit" value={`$${total.toFixed(2)}`} bold />
           </View>
+          </>)}
         </View>
       </ScrollView>
 
+      {isGuard || isRestaurant ? null : (
       <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]}>
         {book.error ? (
           <Text testID="reservation-error" style={{ color: colors.error, marginBottom: spacing.sm }}>
             {book.error.message}
           </Text>
         ) : null}
-        {locked ? (
+        {!user ? (
+          <LuxButton testID="venue-signin-btn" label="Sign in to reserve" onPress={() => requireSignIn()} />
+        ) : locked ? (
           <LuxButton
             testID="unlock-venue-btn"
             label={`${LEVEL_INFO[v.min_level as Level].label} members only · Upgrade`}
@@ -196,6 +228,7 @@ export default function VenueDetails() {
         />
         )}
       </View>
+      )}
     </View>
   );
 }

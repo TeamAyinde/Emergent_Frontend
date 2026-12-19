@@ -22,6 +22,10 @@ export default function TicketScreen() {
   const insets = useSafeAreaInsets();
   const { data: tickets, isLoading } = useQuery({ queryKey: ["mine-tickets"], queryFn: () => api.myTickets() });
   const ticket = tickets?.find((t) => t.id === id);
+  const { data: wallet } = useQuery({ queryKey: ["my-wallet"], queryFn: api.myWallet });
+  // only on tickets still ahead (not used, not past) so guests remember to use it tonight
+  const upcoming = !!ticket && !ticket.checked_in && new Date(ticket.event_date).getTime() > Date.now() - 12 * 3600000;
+  const perks = upcoming ? (wallet ?? []).filter((w) => w.ticket_id === id || (w.kind === "regular" && w.venue_name === ticket!.venue_name)) : [];
 
   if (isLoading || !ticket) {
     return (
@@ -45,9 +49,18 @@ export default function TicketScreen() {
             <FeatherIcon name="x" size={22} color={colors.onSurface} />
           </Pressable>
           <Text style={styles.headerTitle}>Your Ticket</Text>
-          <View style={{ width: 40 }} />
+          <View style={{ width: 44 }} />
         </View>
 
+        {perks.map((w) => (
+          <View key={`${w.kind}-${w.id}`} style={styles.perk} testID={`ticket-perk-${w.kind}`}>
+            <Text style={styles.perkEmoji}>{w.kind === "birthday" ? "🎂" : "🥂"}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.perkTitle}>{w.kind === "birthday" ? w.title.split(" · ")[0] : `Free ${w.perk} waiting for you`}</Text>
+              <Text style={styles.perkSub}>Show this ticket at the door — staff will apply it.</Text>
+            </View>
+          </View>
+        ))}
         <TableUpsell ticket={ticket} />
 
         <View style={styles.ticketCard}>
@@ -102,7 +115,7 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   headerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   closeBtn: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceSecondary,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceSecondary,
     borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center",
   },
   headerTitle: { color: colors.onSurface, fontSize: 17, fontWeight: "700" },
@@ -128,4 +141,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandPrimary, paddingVertical: spacing.md, alignItems: "center",
   },
   statusText: { color: colors.onBrandPrimary, fontSize: 13, letterSpacing: 2, fontWeight: "800" },
+  perk: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg,
+    backgroundColor: colors.brandTertiary, borderWidth: 1, borderColor: colors.brandPrimary },
+  perkEmoji: { fontSize: 26 },
+  perkTitle: { color: colors.onSurface, fontSize: 15, fontWeight: "800" },
+  perkSub: { color: colors.onSurfaceSecondary, fontSize: 12 },
 });
