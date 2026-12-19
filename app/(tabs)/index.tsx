@@ -42,6 +42,12 @@ function matches(e: EventItem, c: string) {
   return e.tags.includes(c);
 }
 
+/** Morning before 12, afternoon until 5 pm, evening after (device local time). */
+function greetingFor(d: Date) {
+  const h = d.getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
 export default function Home() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -155,13 +161,14 @@ export default function Home() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <View style={styles.brandRow}>
-          <Image source={require("@/assets/images/logo-mark.png")} style={styles.mark} contentFit="contain" accessibilityLabel="Nocturne" />
-          <View style={{ flexShrink: 1 }}>
-          <Text style={styles.hello} testID="home-hello">{user ? "Good evening," : "Welcome to"}</Text>
-          <Text style={styles.name} testID="home-name" numberOfLines={1}>{user ? user.full_name?.split(" ")[0] ?? "friend" : "Nocturne"}</Text>
-          </View>
-        </View>
+        <View style={styles.headerTop}>
+        <Image
+          source={require("@/assets/images/logo-wordmark.png")}
+          style={styles.wordmark}
+          contentFit="contain"
+          accessibilityLabel="Nocturne"
+          testID="home-logo"
+        />
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <Pressable testID="home-search-btn" onPress={() => router.push("/search")} style={styles.scanBtn}>
             <FeatherIcon name="search" color={colors.brandPrimary} size={20} />
@@ -191,6 +198,11 @@ export default function Home() {
           </Pressable>
         ) : null}
         </View>
+        </View>
+        <Text style={styles.greeting} testID="home-hello" numberOfLines={1}>
+          {user ? `${greetingFor(new Date())}, ` : "Welcome to Nocturne"}
+          {user ? <Text style={styles.greetingName} testID="home-name">{user.full_name?.split(" ")[0] ?? "friend"}</Text> : null}
+        </Text>
       </View>
 
       {isLoading ? (
@@ -238,16 +250,13 @@ export default function Home() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 1 },
-  mark: { width: 44, height: 31 },
-  hello: { color: colors.muted, fontSize: 13 },
-  name: { color: colors.onSurface, fontSize: 24, fontWeight: "800", marginTop: 2 },
+  headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  wordmark: { width: 160, height: 25, flexShrink: 1 },
+  greeting: { color: colors.onSurfaceSecondary, fontSize: 22, fontWeight: "600", marginTop: spacing.lg },
+  greetingName: { color: colors.onSurface, fontWeight: "800" },
   scanBtn: {
     width: 44, height: 44, borderRadius: 22,
     backgroundColor: colors.surfaceSecondary,
