@@ -1,12 +1,13 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "./theme";
+import { useContentWidth } from "./layout";
 
 /** Full-width swipeable photo pager with dots and a counter (venue hero). */
 export function PhotoPager({ photos, height, top, testID }: { photos: string[]; height: number; top: number; testID?: string }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentWidth();
   const [i, setI] = useState(0);
   const list = photos.filter(Boolean);
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => setI(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)));

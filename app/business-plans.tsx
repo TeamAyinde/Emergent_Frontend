@@ -6,6 +6,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
 import { startCheckout } from "@/src/payments";
+import { DIGITAL_SALES_ALLOWED, IOS_PLAN_NOTE } from "@/src/store-rules";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Business plans for venues, restaurants, shops and hosts — 7 days free, early-bird pricing for the first 100. */
@@ -55,13 +56,14 @@ export default function BusinessPlans() {
                   <Text style={styles.perkText}>{k}</Text>
                 </View>
               ))}
-              <Pressable testID={`biz-choose-${p.key}`} disabled={current || buy.isPending} onPress={() => buy.mutate(p.key)}
+              {DIGITAL_SALES_ALLOWED ? <Pressable testID={`biz-choose-${p.key}`} disabled={current || buy.isPending} onPress={() => buy.mutate(p.key)}
                 style={[styles.btn, current && { opacity: 0.5 }]}>
                 <Text style={styles.btnText}>{current ? "Your plan" : data.me.trial_available ? `Start ${data.trial_days} days free` : `Choose ${p.name}`}</Text>
-              </Pressable>
+              </Pressable> : null}
             </View>
           );
         })}
+        {!DIGITAL_SALES_ALLOWED ? <Text style={styles.fine} testID="biz-ios-note">{IOS_PLAN_NOTE}</Text> : null}
         {buy.error ? <Text style={styles.err} testID="biz-error">{buy.error.message}</Text> : null}
         <Text style={styles.fine}>Billed monthly by card through Stripe after the free week. Higher plans list more venues, show higher in
           search and discovery, and lower the booking fee your guests pay.</Text>

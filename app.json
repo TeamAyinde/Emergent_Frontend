@@ -1,43 +1,53 @@
 {
   "expo": {
     "name": "Nocturne",
-    "slug": "frontend",
+    "slug": "nocturne",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
-    "userInterfaceStyle": "automatic",
+    "scheme": "nocturne",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.mymobileapp.qqzfhs",
+      "requireFullScreen": true,
+      "bundleIdentifier": "com.albertcabrera.emergents",
+      "usesAppleSignIn": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Scan guest tickets for instant check-in",
+        "NSCameraUsageDescription": "Nocturne uses the camera to scan guest tickets at the door.",
+        "NSPhotoLibraryUsageDescription": "Nocturne lets you pick photos for your profile, venue and events.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "usesAppleSignIn": true
+      }
     },
     "android": {
+      "package": "com.albertcabrera.emergents",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#09090B"
       },
-      "package": "com.emergent.mymobileapp.qqzfhs",
       "permissions": [
         "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
       ],
       "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Nocturne",
+      "backgroundColor": "#09090B",
+      "themeColor": "#09090B"
     },
     "plugins": [
       "expo-router",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Add photos to your profile, venue and events"
+          "photosPermission": "Nocturne lets you pick photos for your profile, venue and events.",
+          "cameraPermission": "Nocturne uses the camera to take a photo for your profile, venue or event.",
+          "microphonePermission": false
         }
       ],
       [
@@ -46,7 +56,7 @@
           "image": "./assets/images/splash-image.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#09090B"
         }
       ],
       "expo-font",
@@ -59,18 +69,26 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan guest tickets for instant check-in",
+          "cameraPermission": "Nocturne uses the camera to scan guest tickets at the door.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#000000"
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#E5A93C"
         }
       ],
       "expo-sharing",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -81,9 +99,9 @@
           "web": true
         }
       },
-      "eas": {
-        "projectId": "2c594fd2-7060-41af-8158-1fc715d01bd7"
-      }
-    }
+      "eas": {}
+    },
+    "backgroundColor": "#09090B",
+    "description": "Nightlife, tables, dinners and luxury services in one members' app."
   }
 }

@@ -6,6 +6,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "./api";
 import { startCheckout } from "./payments";
+import { DIGITAL_SALES_ALLOWED } from "./store-rules";
 import { colors, radius, spacing } from "./theme";
 
 const PLANS = [
@@ -33,6 +34,7 @@ export function SpotlightCard({ eventId, active }: { eventId: string; active?: b
     }
   }
 
+  if (!DIGITAL_SALES_ALLOWED) return null; // digital promotion: not sold in the iOS app
   return (
     <View style={styles.card} testID="spotlight-card">
       <View style={styles.row}>

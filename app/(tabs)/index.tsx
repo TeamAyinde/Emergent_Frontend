@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -21,6 +22,7 @@ import { useAuth } from "@/src/auth-context";
 import { colors, radius, spacing } from "@/src/theme";
 import { EventCard } from "@/src/home/event-card";
 import { FeaturedCarousel } from "@/src/home/featured-carousel";
+import { IntroVideo } from "@/src/home/intro-video";
 import { LocationPicker } from "@/src/home/location-picker";
 import { QuickActions } from "@/src/home/quick-actions";
 import { EventRail, PlaceRail } from "@/src/home/rails";
@@ -113,6 +115,7 @@ export default function Home() {
       </View>
       <QuickActions actions={actions} />
       {user ? <BirthdayBanner /> : null}
+      {category === "All" ? <IntroVideo /> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {CATEGORIES.map((c) => {
           const selected = c === category;
@@ -152,9 +155,12 @@ export default function Home() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={styles.brandRow}>
+          <Image source={require("@/assets/images/logo-mark.png")} style={styles.mark} contentFit="contain" accessibilityLabel="Nocturne" />
+          <View style={{ flexShrink: 1 }}>
           <Text style={styles.hello} testID="home-hello">{user ? "Good evening," : "Welcome to"}</Text>
           <Text style={styles.name} testID="home-name" numberOfLines={1}>{user ? user.full_name?.split(" ")[0] ?? "friend" : "Nocturne"}</Text>
+          </View>
         </View>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <Pressable testID="home-search-btn" onPress={() => router.push("/search")} style={styles.scanBtn}>
@@ -238,6 +244,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, flexShrink: 1 },
+  mark: { width: 44, height: 31 },
   hello: { color: colors.muted, fontSize: 13 },
   name: { color: colors.onSurface, fontSize: 24, fontWeight: "800", marginTop: 2 },
   scanBtn: {

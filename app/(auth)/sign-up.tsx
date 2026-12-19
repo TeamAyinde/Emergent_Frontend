@@ -17,6 +17,7 @@ import { LuxButton } from "@/src/ui";
 import { openLegal } from "@/src/legal";
 import { colors, radius, spacing } from "@/src/theme";
 import type { User } from "@/src/api";
+import { DIGITAL_SALES_ALLOWED } from "@/src/store-rules";
 import { startCheckout } from "@/src/payments";
 import { Level, LEVEL_INFO } from "@/src/levels";
 
@@ -70,7 +71,7 @@ export default function SignUp() {
         invite_code: role === "guest" ? invite.trim() || undefined : undefined,
       });
       // every paid plan is a monthly card subscription; gentlemen get 7 days free before the first charge
-      if (role !== "venue_owner" && !(level === "bronze" && (tier === "free_girl" || (role === "guest" && ladies)))) {
+      if (DIGITAL_SALES_ALLOWED && role !== "venue_owner" && !(level === "bronze" && (tier === "free_girl" || (role === "guest" && ladies)))) {
         try {
           await startCheckout({ kind: "membership", level }, router);
         } catch {

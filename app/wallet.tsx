@@ -24,7 +24,7 @@ export default function Wallet() {
         <View style={{ width: 44 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["2xl"] }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.brandPrimary} />}>
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.brandPrimary} />}>
         <Text style={styles.muted}>Show this at the door. Staff redeem it from your guest card.</Text>
         {isLoading ? <ActivityIndicator color={colors.brandPrimary} /> : null}
         {data && !data.length ? (

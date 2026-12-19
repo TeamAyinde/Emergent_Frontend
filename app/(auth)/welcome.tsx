@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LuxButton } from "@/src/ui";
+import { DIGITAL_SALES_ALLOWED } from "@/src/store-rules";
 import { GoogleButton } from "@/src/google-button";
 import { AppleButton } from "@/src/apple-button";
 import { colors, radius, spacing } from "@/src/theme";
@@ -29,7 +30,7 @@ export default function Welcome() {
           <View style={styles.badge}>
             <Text style={styles.badgeText}>MEMBERS CLUB</Text>
           </View>
-          <Text style={styles.brand}>Nocturne</Text>
+          <Image source={require("@/assets/images/logo-wordmark.png")} style={styles.wordmark} contentFit="contain" accessibilityLabel="Nocturne" />
           <Text style={styles.tag}>
             Where nightlife meets hospitality.{"\n"}Events, reservations, and promoter payouts — in one place.
           </Text>
@@ -38,7 +39,7 @@ export default function Welcome() {
         <View style={styles.bottom}>
           <View style={styles.perks}>
             <Perk label="Free for women" />
-            <Perk label="1-month free for men" />
+            {DIGITAL_SALES_ALLOWED ? <Perk label="1-month free for men" /> : null}
             <Perk label="Promoters earn on every guest" />
           </View>
           <AppleButton testID="welcome-apple-btn" />
@@ -92,6 +93,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 2,
   },
+  wordmark: { width: 260, height: 41, marginTop: 4 },
   brand: {
     color: colors.onSurface,
     fontSize: 56,

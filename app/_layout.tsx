@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from "@/src/auth-context";
 import { colors } from "@/src/theme";
 import { setupPush } from "@/src/push";
 import { returnTo } from "@/src/sign-in-prompt";
+import { MAX_CONTENT_WIDTH } from "@/src/layout";
 
 LogBox.ignoreAllLogs(true);
 
@@ -63,7 +64,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     if (loading) return;
     const inAuth = segments[0] === "(auth)";
     const first = segments[0] as string | undefined;
-    const second = segments[1] as string | undefined;
+    const second = (segments as string[])[1];
     const browsable = !first || (first === "(tabs)" && (!second || second === "venues")) || BROWSABLE.includes(first);
     if (!user && !inAuth && !browsable) {
       // returnTo: deep link opened while signed out (e.g. feedback email), restored after sign-in
@@ -117,6 +118,8 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <StatusBar style="light" />
+                <View style={styles.page}>
+                <View style={styles.column}>
                 <AuthGate>
                   <Stack
                     screenOptions={{
@@ -138,6 +141,8 @@ export default function RootLayout() {
                     <Stack.Screen name="feedback/[id]" />
                   </Stack>
                 </AuthGate>
+                </View>
+                </View>
               </AuthProvider>
             </KeyboardProvider>
           </QueryClientProvider>
@@ -149,5 +154,8 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
+  // iPad / desktop web: keep the app in a centred column instead of stretching edge to edge
+  page: { flex: 1, alignItems: "center", backgroundColor: colors.surface },
+  column: { flex: 1, width: "100%", maxWidth: MAX_CONTENT_WIDTH },
   splash: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
 });

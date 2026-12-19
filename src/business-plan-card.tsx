@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api } from "./api";
 import { colors, radius, spacing } from "./theme";
+import { DIGITAL_SALES_ALLOWED } from "./store-rules";
 
 /** Host Studio header: current business plan, or a clear prompt to pick one (hosting is paused without a plan). */
 export function BusinessPlanCard() {
@@ -17,7 +18,7 @@ export function BusinessPlanCard() {
       <Pressable testID="biz-plan-paywall" onPress={() => router.push("/business-plans")} style={[s.card, s.alert]}>
         <Text style={s.title}>Pick a business plan to keep hosting</Text>
         <Text style={s.text}>Your venues and events are hidden from guests until you choose Standard, Premium, VIP/Supreme or Chains & Luxury.</Text>
-        <Text style={s.cta}>Start {data.trial_days} days free →</Text>
+        {DIGITAL_SALES_ALLOWED ? <Text style={s.cta}>Start {data.trial_days} days free →</Text> : null}
       </Pressable>
     );
   }

@@ -83,8 +83,8 @@ export default function Search() {
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={data ? <Text style={styles.count} testID="search-count">
-          {rows.length} result{rows.length === 1 ? "" : "s"}{debounced.where ? ` in ${debounced.where}` : ""}{isFetching ? " · updating…" : ""}</Text> : null}
-        ListEmptyComponent={data ? <Text style={styles.empty}>Nothing here yet — try a nearby city, the state, or the country.</Text> : null}
+          {rows.length} result{rows.length === 1 ? "" : "s"}{debounced.where ? ` in ${debounced.where}` : ""}{isFetching ? " · updating…" : ""}</Text> : undefined}
+        ListEmptyComponent={data ? <Text style={styles.empty}>Nothing here yet — try a nearby city, the state, or the country.</Text> : undefined}
         renderItem={({ item }) => (
           <Pressable testID={`search-row-${item.key}`} onPress={() => router.push(item.href as never)} style={styles.row}>
             {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}

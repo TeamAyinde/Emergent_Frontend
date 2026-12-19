@@ -11,6 +11,7 @@ import { LEVEL_INFO } from "@/src/levels";
 import { startCheckout } from "@/src/payments";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
+import { DIGITAL_SALES_ALLOWED, IOS_PLAN_NOTE } from "@/src/store-rules";
 import { GiftRow } from "@/src/gift-row";
 
 /** Buy a Silver or Gold month for a friend, share the code, or redeem one. */
@@ -85,12 +86,13 @@ export default function Gifts() {
           style={styles.input}
         />
         {buy.error ? <Text style={styles.err}>{buy.error.message}</Text> : null}
-        <LuxButton
+        {!DIGITAL_SALES_ALLOWED ? <Text style={{ color: colors.muted, fontSize: 13 }} testID="gift-ios-note">{IOS_PLAN_NOTE}</Text> : null}
+        {DIGITAL_SALES_ALLOWED ? <LuxButton
           testID="gift-buy-btn"
           label={buy.isPending ? "Opening checkout…" : `Pay $${LEVEL_INFO[level].price} · Gift ${LEVEL_INFO[level].label}`}
           onPress={() => buy.mutate()}
           loading={buy.isPending}
-        />
+        /> : null}
         <Text style={styles.muted}>You will get a gift code to share. It stays valid until it is redeemed.</Text>
 
         {gifts?.length ? <Text style={styles.section}>Your gifts</Text> : null}

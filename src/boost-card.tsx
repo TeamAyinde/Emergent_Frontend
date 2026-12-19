@@ -6,6 +6,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 import type { Venue } from "./api";
 import { FeaturedBadge } from "./featured-badge";
 import { startCheckout } from "./payments";
+import { DIGITAL_SALES_ALLOWED } from "./store-rules";
 import { colors, radius, spacing } from "./theme";
 
 const PLANS = [
@@ -32,6 +33,7 @@ export function BoostCard({ venue }: { venue: Venue }) {
     }
   }
 
+  if (!DIGITAL_SALES_ALLOWED) return null; // digital promotion: not sold in the iOS app
   return (
     <View style={styles.card} testID={`boost-card-${venue.id}`}>
       <View style={styles.row}>

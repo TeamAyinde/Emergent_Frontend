@@ -4,29 +4,37 @@
     "appVersionSource": "remote"
   },
   "build": {
-    "development": {
-      "distribution": "internal",
+    "base": {
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.yourdomain.com"
+        "EXPO_PUBLIC_BACKEND_URL": "REPLACE_WITH_YOUR_BACKEND_URL"
       }
     },
+    "development": {
+      "extends": "base",
+      "distribution": "internal"
+    },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
-      "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.yourdomain.com"
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.yourdomain.com"
+      "android": {
+        "buildType": "app-bundle"
       }
     }
   },
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "YOUR_APP_STORE_CONNECT_APP_ID"
+        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID"
+      },
+      "android": {
+        "track": "internal"
       }
     }
   }

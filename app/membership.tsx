@@ -10,6 +10,7 @@ import { useAuth } from "@/src/auth-context";
 import { Level, LEVEL_INFO } from "@/src/levels";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
+import { DIGITAL_SALES_ALLOWED, IOS_PLAN_NOTE } from "@/src/store-rules";
 import { startCheckout } from "@/src/payments";
 
 const ORDER: Level[] = ["bronze", "silver", "gold"];
@@ -158,7 +159,8 @@ export default function Membership() {
           );
         })}
         {msg ? <Text testID="membership-msg" style={{ color: msg.ok ? colors.success : colors.error }}>{msg.text}</Text> : null}
-        {!business ? (
+        {!DIGITAL_SALES_ALLOWED ? <Text style={styles.hint} testID="membership-ios-note">{IOS_PLAN_NOTE}</Text> : null}
+        {!business && DIGITAL_SALES_ALLOWED ? (
           <LuxButton
             testID="membership-change-btn"
             label={
@@ -174,7 +176,7 @@ export default function Membership() {
             loading={busy}
           />
         ) : null}
-        <Text style={styles.hint}>Secure card billing by Stripe · renews {interval === "year" ? "yearly" : "monthly"} · cancel anytime.</Text>
+        {DIGITAL_SALES_ALLOWED ? <Text style={styles.hint}>Secure card billing by Stripe · renews {interval === "year" ? "yearly" : "monthly"} · cancel anytime.</Text> : null}
       </ScrollView>
     </View>
   );

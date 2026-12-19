@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -36,7 +36,7 @@ export default function EventDetails() {
   const [code, setCode] = useState(typeof refCode === "string" ? refCode.toUpperCase() : "");
   const { user, refresh } = useAuth();
   const lvl = (user?.level ?? "bronze") as Level;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
 
   const { data: ev, isLoading } = useQuery({ queryKey: ["event", id], queryFn: () => api.getEvent(id!) });

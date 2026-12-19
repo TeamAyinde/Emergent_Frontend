@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EventItem } from "../api";
 import { colors, radius, spacing } from "../theme";
 import { SaveButton } from "./save-button";
+import { useContentWidth } from "../layout";
 
 const HEIGHT = 300;
 const SLIDE_MS = 4500;
@@ -14,7 +15,7 @@ type Props = { events: EventItem[]; savedIds: Set<string>; onToggleSave: (id: st
 
 /** Big swipeable banner of featured parties; slides on its own until the guest touches it. */
 export function FeaturedCarousel({ events, savedIds, onToggleSave, onOpen }: Props) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentWidth();
   const ref = useRef<FlatList<EventItem>>(null);
   const [index, setIndex] = useState(0);
   const [touching, setTouching] = useState(false);

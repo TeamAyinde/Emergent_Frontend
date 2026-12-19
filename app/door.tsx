@@ -40,7 +40,7 @@ export default function DoorDuty() {
               {data?.venues.length ? <LuxButton testID="door-scan-btn" label="Scan tickets" onPress={() => router.push("/checkin")} /> : null}
             </View>
           }
-          ListEmptyComponent={data?.venues.length ? <Text style={styles.muted}>No upcoming events at your venues.</Text> : null}
+          ListEmptyComponent={data?.venues.length ? <Text style={styles.muted}>No upcoming events at your venues.</Text> : undefined}
           renderItem={({ item }) => (
             <Pressable testID={`duty-event-${item.id}`} onPress={() => router.push(`/host/live/${item.id}`)} style={styles.card}>
               <View style={{ flex: 1 }}>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import FeatherIcon from "@react-native-vector-icons/feather";
@@ -116,7 +116,7 @@ export function VenueUpdates({ venueId, isOwner }: { venueId: string; isOwner: b
     qc.invalidateQueries({ queryKey: ["following-updates"] });
     qc.invalidateQueries({ queryKey: ["venue-updates-scheduled", venueId] });
   };
-  const chips = useRef<ScrollView>(null);
+  const chips = useRef<ComponentRef<typeof ScrollView>>(null);
   const slot = opts.find((o) => o.key === when);
   const chosen = slot?.at ?? null;
   const post = useMutation({
