@@ -30,7 +30,7 @@ const ROLES: { value: Exclude<Role, "admin">; label: string; blurb: string }[] =
 
 const TIERS: { value: string; label: string; blurb: string; price: string }[] = [
   { value: "free_girl", label: "Ladies", blurb: "Bronze is free forever for women.", price: "Bronze free" },
-  { value: "trial_male", label: "Gentlemen", blurb: "7 days of Bronze free, then $14.99/month. Cancel anytime.", price: "7 days free" },
+  { value: "trial_male", label: "Gentlemen", blurb: "Your first 7 days for $1, then your level's monthly price. Card required. Cancel anytime.", price: "7 days · $1" },
   { value: "member", label: "No perk", blurb: "Start paying from day one.", price: "Standard" },
 ];
 const LEVELS: Level[] = ["bronze", "silver", "gold"];
@@ -39,12 +39,13 @@ export default function SignUp() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signUp } = useAuth();
-  const [step, setStep] = useState<"role" | "tier" | "form">("role");
-  const [role, setRole] = useState<Exclude<Role, "admin">>("guest");
+  const params = useLocalSearchParams<{ email?: string; role?: string }>();
+  const asBusiness = params.role === "venue_owner"; // e.g. "Claim this page" on a business listing
+  const [step, setStep] = useState<"role" | "tier" | "form">(asBusiness ? "form" : "role");
+  const [role, setRole] = useState<Exclude<Role, "admin">>(asBusiness ? "venue_owner" : "guest");
   const [tier, setTier] = useState("trial_male");
   const [level, setLevel] = useState<Level>("bronze");
   const [name, setName] = useState("");
-  const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -70,7 +71,7 @@ export default function SignUp() {
         phone: phone.trim() || undefined, city: city.trim() || undefined, marketing_opt_in: optIn, ladies,
         invite_code: role === "guest" ? invite.trim() || undefined : undefined,
       });
-      // every paid plan is a monthly card subscription; gentlemen get 7 days free before the first charge
+      // every paid plan is a monthly card subscription; gentlemen pay $1 for the first 7 days, then the full price
       if (DIGITAL_SALES_ALLOWED && role !== "venue_owner" && !(level === "bronze" && (tier === "free_girl" || (role === "guest" && ladies)))) {
         try {
           await startCheckout({ kind: "membership", level }, router);

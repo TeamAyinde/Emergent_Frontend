@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,7 +15,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
-import { api, Venue } from "@/src/api";
+import { api, Venue, VenueGroup } from "@/src/api";
+import { ratingLabel, VENUE_GROUPS } from "@/src/venue-groups";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxeList, JournalList } from "@/src/explore-lists";
 import { LevelBadge } from "@/src/levels";
@@ -26,19 +28,37 @@ export default function Venues() {
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"venues" | "luxe" | "journal">("venues");
   const [section, setSection] = useState<"" | "restaurants">("");
+  const [group, setGroup] = useState<"" | VenueGroup>("");
   // home-screen shortcuts open a specific board (Restaurants or Luxe)
-  const params = useLocalSearchParams<{ tab?: string; section?: string; t?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; section?: string; group?: string; t?: string }>();
   useEffect(() => {
     if (params.tab === "luxe") setTab("luxe");
     if (params.section === "restaurants") {
       setTab("venues");
+      setGroup("");
       setSection("restaurants");
     }
-  }, [params.tab, params.section, params.t]);
+    const g = VENUE_GROUPS.find((x) => x.key === params.group);
+    if (g) {
+      setTab("venues");
+      setSection("");
+      setGroup(g.key);
+    }
+  }, [params.tab, params.section, params.group, params.t]);
   const { data, isLoading } = useQuery({
-    queryKey: ["venues", q, section],
-    queryFn: () => api.listVenues(q || undefined, section || undefined),
+    queryKey: ["venues", q, section, group],
+    queryFn: () => api.listVenues(q || undefined, section || undefined, group || undefined),
   });
+  const pick = (k: string) => {
+    if (k === "a-grade") {
+      setGroup("");
+      setSection("restaurants");
+    } else {
+      setSection("");
+      setGroup(k as "" | VenueGroup);
+    }
+  };
+  const chipOn = (k: string) => (k === "a-grade" ? section === "restaurants" : !section && group === k);
 
   return (
     <View style={styles.root}>
@@ -78,13 +98,13 @@ export default function Venues() {
         </View>
         ) : null}
         {tab === "venues" ? (
-          <View style={styles.sectionRow}>
-            {([["", "All venues"], ["restaurants", "🍽 Restaurants"]] as const).map(([k, label]) => (
-              <Pressable key={k || "all"} testID={`venue-section-${k || "all"}`} onPress={() => setSection(k)} style={[styles.secChip, section === k && styles.segBtnOn]}>
-                <Text style={[styles.segText, section === k && styles.segTextOn]}>{label}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sectionRow}>
+            {[["", "All"], ...VENUE_GROUPS.map((g) => [g.key, g.title]), ["a-grade", "🍽 A-grade"]].map(([k, label]) => (
+              <Pressable key={k || "all"} testID={`venue-section-${k || "all"}`} onPress={() => pick(k)} style={[styles.secChip, chipOn(k) && styles.segBtnOn]}>
+                <Text style={[styles.segText, chipOn(k) && styles.segTextOn]}>{label}</Text>
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
         ) : null}
         {tab === "venues" && section === "restaurants" ? (
           <Text style={styles.subtitle}>Only A-grade restaurants rated 4.0★ or higher by guests</Text>
@@ -134,7 +154,7 @@ function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
           <View style={styles.rating} testID={`venue-rating-${v.id}`}>
             <FeatherIcon name="star" size={10} color={colors.brandPrimary} />
             <Text style={styles.ratingText}>
-              {(v.guest_rating ?? v.rating).toFixed(1)}
+              {ratingLabel(v).replace("★ ", "")}
               {v.guest_rating_count ? ` (${v.guest_rating_count})` : ""}
             </Text>
           </View>
@@ -176,7 +196,7 @@ const styles = StyleSheet.create({
   planBadge: { position: "absolute", top: 94, right: spacing.sm, backgroundColor: colors.brandPrimary, borderRadius: radius.pill,
     paddingHorizontal: spacing.sm, paddingVertical: 3 },
   planBadgeText: { color: colors.onBrandPrimary, fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
-  sectionRow: { flexDirection: "row", gap: spacing.sm },
+  sectionRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.lg },
   secChip: { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: "center" },
   grade: { position: "absolute", top: 94, left: spacing.sm, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface,
     borderWidth: 2, borderColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },

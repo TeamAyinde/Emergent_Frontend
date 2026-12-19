@@ -29,6 +29,7 @@ import { EventRail, PlaceRail } from "@/src/home/rails";
 import { useSaved } from "@/src/home/save-button";
 import { useRequireSignIn } from "@/src/sign-in-prompt";
 import { storage } from "@/src/utils/storage";
+import { inGroup, ratingLabel, VENUE_GROUPS } from "@/src/venue-groups";
 
 const CITY_KEY = "home_city";
 const CATEGORIES = ["All", "Saved", "Following", "Tonight", "This Week", "Tables", "Afterhours", "Afterparties", "Bars & Lounges", "Ladies Free Guest List", "Special Events", "Private Security", "VIP", "DJ", "Open Bar"];
@@ -67,6 +68,7 @@ export default function Home() {
     queryFn: () => api.listEvents(),
   });
   const { data: restaurants } = useQuery({ queryKey: ["venues", "", "restaurants"], queryFn: () => api.listVenues(undefined, "restaurants") });
+  const { data: allVenues } = useQuery({ queryKey: ["venues", "", ""], queryFn: () => api.listVenues() });
   const { data: eateries } = useQuery({ queryKey: ["partners", "fine_dining", "", ""], queryFn: () => api.listPartners("fine_dining") });
   const { data: following } = useQuery({ queryKey: ["my-following"], queryFn: api.myFollowing, enabled: !!user });
   const { data: unread } = useQuery({ queryKey: ["concierge-unread"], queryFn: () => api.conciergeUnread(), refetchInterval: 15000, enabled: !!user });
@@ -75,6 +77,7 @@ export default function Home() {
   const partyCount = new Map<string, number>();
   (events ?? []).forEach((e) => partyCount.set(e.city, (partyCount.get(e.city) ?? 0) + 1));
   (restaurants ?? []).forEach((v) => partyCount.set(v.city, partyCount.get(v.city) ?? 0));
+  (allVenues ?? []).forEach((v) => partyCount.set(v.city, partyCount.get(v.city) ?? 0));
   const cityOptions = [...partyCount.entries()]
     .map(([c, parties]) => ({ city: c, parties }))
     .sort((a, b) => b.parties - a.parties || a.city.localeCompare(b.city));
@@ -94,13 +97,21 @@ export default function Home() {
     id: v.id, name: v.name, image_url: v.image_url, label: v.cuisine || v.category,
     sub: `★ ${(v.guest_rating ?? v.rating).toFixed(1)} · ${v.city} · ${v.price_range}`,
   }));
+  // Clubs, bars, hotels and afterhours spots on the main board (restaurants have their own A-grade rail)
+  const venueRails = VENUE_GROUPS.filter((g) => g.key !== "restaurants").map((g) => ({
+    ...g,
+    places: (allVenues ?? []).filter((v) => inCity(v.city) && inGroup(v, g.key)).slice(0, 12).map((v) => ({
+      id: v.id, name: v.name, image_url: v.image_url, label: v.category,
+      sub: `${ratingLabel(v)} · ${v.city}${v.price_range ? ` · ${v.price_range}` : ""}`,
+    })),
+  }));
   const eateryPlaces = (eateries ?? []).filter((p) => inCity(p.city)).map((p) => ({
     id: p.id, name: p.name, image_url: p.image_url, label: (p.kind && DINING_KINDS[p.kind]) || "Fine dining",
     sub: `★ ${p.rating.toFixed(1)} · ${p.city}${p.country ? `, ${p.country}` : ""}`,
   }));
 
   const openEvent = (e: EventItem) => router.push(`/event/${e.id}`);
-  const openExplore = (params: { section?: string; tab?: string }) =>
+  const openExplore = (params: { section?: string; tab?: string; group?: string }) =>
     router.push({ pathname: "/(tabs)/venues", params: { ...params, t: String(Date.now()) } });
   const changeCity = (c: string) => {
     setCity(c);
@@ -108,6 +119,7 @@ export default function Home() {
   };
   const actions = [
     { key: "search", label: "Search", icon: "search", onPress: () => router.push("/search") },
+    { key: "clubs", label: "Clubs", icon: "music", onPress: () => openExplore({ group: "clubs" }) },
     { key: "restaurants", label: "Restaurants", icon: "coffee", onPress: () => openExplore({ section: "restaurants" }) },
     { key: "luxe", label: "Luxe", icon: "star", onPress: () => openExplore({ tab: "luxe" }) },
     { key: "tables", label: "Tables", icon: "grid", onPress: () => setCategory("Tables") },
@@ -146,6 +158,10 @@ export default function Home() {
             onOpen={openEvent} onSeeAll={() => setCategory("Tonight")} />
           <EventRail title="This week" testID="rail-week" events={thisWeek} savedIds={savedIds} onToggleSave={toggleSave}
             onOpen={openEvent} onSeeAll={() => setCategory("This Week")} />
+          {venueRails.map((g) => (
+            <PlaceRail key={g.key} title={g.title} testID={`rail-${g.key}`} places={g.places}
+              onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openExplore({ group: g.key })} />
+          ))}
           <PlaceRail title="A-grade restaurants" testID="rail-restaurants" places={restaurantPlaces}
             onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openExplore({ section: "restaurants" })} />
           <PlaceRail title="Luxe eateries" testID="rail-luxe" places={eateryPlaces}

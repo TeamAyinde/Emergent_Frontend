@@ -24,7 +24,7 @@ import { InviteRow } from "@/src/invite-row";
 
 const TIER_LABELS: Record<string, string> = {
   free_girl: "LADIES FREE",
-  trial_male: "7 DAYS FREE",
+  trial_male: "7 DAYS · $1",
   member: "MEMBER",
   premium: "PREMIUM",
   venue: "VENUE PARTNER",
@@ -110,7 +110,7 @@ export default function Profile() {
           ) : null}
           {user?.role === "guest" || user?.role === "promoter" ? (
             <Pressable testID="manage-membership-btn" onPress={() => router.push("/membership")}>
-              <Text style={styles.upgradeLink}>{lvl === "gold" ? "Manage membership" : "Upgrade membership →"}</Text>
+              <Text style={styles.upgradeLink}>{lvl === "gold" ? "Manage or cancel membership" : lvl === "silver" ? "Upgrade or cancel membership →" : "Upgrade membership →"}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -222,8 +222,8 @@ export default function Profile() {
                     {new Date(item.event_date).toLocaleDateString()} · {item.venue_name}
                   </Text>
                 </View>
-                <View style={[styles.statusBadge, item.checked_in && styles.checkedBadge]}>
-                  <Text style={styles.statusText}>{item.checked_in ? "USED" : "LIVE"}</Text>
+                <View style={[styles.statusBadge, (item.checked_in || item.status === "cancelled" || item.status === "refunded") && styles.checkedBadge]}>
+                  <Text style={styles.statusText}>{item.status === "cancelled" || item.status === "refunded" ? "CANCELLED" : item.checked_in ? "USED" : "LIVE"}</Text>
                 </View>
               </Pressable>
             )}
@@ -247,9 +247,15 @@ export default function Profile() {
                   <Text style={styles.rowTitle}>{item.venue_name}</Text>
                   <Text style={styles.rowSub}>
                     {new Date(item.date).toLocaleDateString()} · party of {item.party_size} · {item.service_type}
+                    {item.status !== "confirmed" ? ` · ${item.status}` : ""}
                   </Text>
                 </View>
                 <Text style={styles.rowPrice}>${item.total.toFixed(0)}</Text>
+                {item.status === "confirmed" && new Date(item.date) > new Date() ? (
+                  <Pressable testID={`cancel-res-${item.id}`} onPress={() => router.push(`/cancel-order?kind=reservation&id=${item.id}`)} hitSlop={6} style={styles.boxBtn}>
+                    <Text style={styles.cancelText}>Cancel</Text>
+                  </Pressable>
+                ) : null}
               </View>
             )}
           />
@@ -288,8 +294,13 @@ export default function Profile() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle} numberOfLines={1}>{t.event_title} · {t.table_id}</Text>
-                <Text style={styles.rowSub}>{t.section} · party of {t.party_size} · ${t.total.toFixed(0)}</Text>
+                <Text style={styles.rowSub}>{t.section} · party of {t.party_size} · ${t.total.toFixed(0)}{t.status !== "confirmed" ? ` · ${t.status}` : ""}</Text>
               </View>
+              {new Date(t.event_date) > new Date() && t.status === "confirmed" ? (
+                <Pressable testID={`cancel-table-${t.id}`} onPress={() => router.push(`/cancel-order?kind=table&id=${t.id}`)} hitSlop={6} style={styles.boxBtn}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </Pressable>
+              ) : null}
               {new Date(t.event_date) > new Date() && !["cancelled", "refunded"].includes(t.status) ? (
                 <Pressable testID={`party-box-btn-${t.id}`} onPress={() => router.push(`/party-box/${t.id}`)} hitSlop={6} style={styles.boxBtn}>
                   <Text style={styles.boxText}>🎉 Party box</Text>
@@ -483,4 +494,5 @@ const styles = StyleSheet.create({
   logoutText: { color: colors.brandSecondary, fontSize: 14, fontWeight: "700" },
   boxBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm },
   boxText: { color: colors.brandPrimary, fontWeight: "800", fontSize: 12 },
+  cancelText: { color: colors.muted, fontWeight: "700", fontSize: 12, textDecorationLine: "underline" },
 });

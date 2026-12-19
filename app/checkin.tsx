@@ -62,7 +62,9 @@ export default function CheckIn() {
     setResult(null);
     try {
       const t = await api.checkInTicket(value.trim());
-      setResult({ ok: true, msg: `${t.event_title} · qty ${t.quantity}` });
+      // free/discounted entry for women is checked against ID at the door
+      const idCheck = t.guest_woman ? "\nRegistered as a woman — check ID" : "";
+      setResult({ ok: true, msg: `${t.event_title} · qty ${t.quantity}${idCheck}` });
     } catch (e) {
       setResult({ ok: false, msg: e instanceof Error ? e.message : "Failed" });
     } finally {

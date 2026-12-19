@@ -30,6 +30,7 @@ import { useAuth } from "@/src/auth-context";
 import { useRequireSignIn } from "@/src/sign-in-prompt";
 import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
 import { startCheckout } from "@/src/payments";
+import { ListingCallBar, ListingClaimCard } from "@/src/listing-claim";
 
 const SERVICES = [
   { v: "table", label: "Table", price: 200 },
@@ -84,6 +85,8 @@ export default function VenueDetails() {
 
   const fee = service.price * LEVEL_INFO[lvl].fee;
   const locked = !canAccess(lvl, v.min_level);
+  const unclaimed = !!v.listing && !v.owner_id; // added by Nocturne; the business hasn't claimed it yet
+  const isNew = !v.guest_rating_count && !v.rating;
   const total = service.price + fee;
 
   return (
@@ -113,7 +116,7 @@ export default function VenueDetails() {
               <Text style={styles.metaDot}>·</Text>
               <FeatherIcon name="star" size={13} color={colors.brandPrimary} />
               <Text style={styles.meta} testID="venue-guest-rating">
-                {isGuard && rev?.count ? `${rev.average?.toFixed(1)} · ${rev.count} client review${rev.count === 1 ? "" : "s"}` : (
+                {isNew ? "New on Nocturne" : isGuard && rev?.count ? `${rev.average?.toFixed(1)} · ${rev.count} client review${rev.count === 1 ? "" : "s"}` : (
                   `${(v.guest_rating ?? v.rating).toFixed(1)}${v.guest_rating_count ? ` · ${v.guest_rating_count} guest rating${v.guest_rating_count === 1 ? "" : "s"}` : ""}`)}
               </Text>
               <Text style={styles.metaDot}>·</Text>
@@ -137,7 +140,7 @@ export default function VenueDetails() {
             ? <ProviderReviews venueId={v.id} isOwner={!!user && (user.role === "admin" || user.id === v.owner_id)} />
             : <GuestReviews venueId={v.id} isOwner={!!user && (user.role === "admin" || user.id === v.owner_id)} />}
 
-          {isGuard ? null : isRestaurant ? (
+          {unclaimed ? <ListingClaimCard v={v} /> : isGuard ? null : isRestaurant ? (
             <DinnerReserve venueId={v.id} city={v.city} signedIn={!!user} initialDate={dinner_date} initialTime={dinner_time} />
           ) : (<>
           <Text style={styles.sectionTitle}>Reserve</Text>
@@ -204,7 +207,7 @@ export default function VenueDetails() {
         </View>
       </ScrollView>
 
-      {isGuard || isRestaurant ? null : (
+      {unclaimed ? <ListingCallBar v={v} bottom={insets.bottom + spacing.md} /> : isGuard || isRestaurant ? null : (
       <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md }]}>
         {book.error ? (
           <Text testID="reservation-error" style={{ color: colors.error, marginBottom: spacing.sm }}>

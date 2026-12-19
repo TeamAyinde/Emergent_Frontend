@@ -78,6 +78,8 @@ export type VenueInfo = {
   welcome_message?: string | null; auto_party_posts?: boolean; welcome_perk?: string | null;
   health_grade?: string | null; cuisine?: string | null; dinner_settings?: DinnerSettings | null;
   plan_badge?: string | null; plan_rank?: number | null; zip?: string | null; country?: string | null;
+  cancel_hours?: number | null; cancel_refund_to?: "card" | "credit"; table_commission_pct?: number | null;
+  listing?: boolean; claim_pending?: boolean;
 };
 export type Profile = {
   id: string; full_name: string; role: string; level: string; bio: string | null; photo_url: string | null; gallery: string[];
@@ -154,7 +156,21 @@ export type Ticket = {
   promoter_earning: number;
   checked_in: boolean;
   created_at: string;
+  status?: "confirmed" | "cancelled" | "refunded";
+  ladies_free?: boolean;
+  guest_woman?: boolean | null;
 };
+
+export type OrderKind = "ticket" | "table" | "reservation";
+export type CancelQuote = {
+  kind: OrderKind; id: string; title: string; when: string; can_cancel: boolean; reason: string | null;
+  refund_amount: number; credit_back: number; deadline: string | null; policy: string;
+};
+export type ListingClaim = {
+  id: string; venue_id: string; venue_name: string; venue_city: string; venue_phone: string | null; user_id: string;
+  user_name: string; user_email: string; user_phone: string | null; note: string; status: string; created_at: string;
+};
+export type VenueGroup = "clubs" | "bars" | "restaurants" | "hotels" | "afterhours";
 
 export type Reservation = {
   id: string;
@@ -303,10 +319,11 @@ export const api = {
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
   getEvent: (id: string) => request<EventItem>(`/events/${id}`),
 
-  listVenues: (q?: string, section?: string) => {
+  listVenues: (q?: string, section?: string, group?: VenueGroup) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     if (section) p.set("section", section);
+    if (group) p.set("group", group);
     const s = p.toString();
     return request<Venue[]>(`/venues${s ? `?${s}` : ""}`);
   },
@@ -490,6 +507,17 @@ export const api = {
   bookTable: (eventId: string, tableId: string, party_size: number) =>
     request<TableBooking>(`/events/${eventId}/tables/${tableId}/book`, { method: "POST", body: JSON.stringify({ party_size }) }),
   myTables: () => request<TableBooking[]>("/table-bookings/mine"),
+  cancelQuote: (kind: OrderKind, id: string) => request<CancelQuote>(`/orders/${kind}/${id}/cancel`),
+  cancelOrder: (kind: OrderKind, id: string) => request<CancelQuote>(`/orders/${kind}/${id}/cancel`, { method: "POST" }),
+  claimListing: (venueId: string, note: string) =>
+    request<ListingClaim>(`/venues/${venueId}/claim`, { method: "POST", body: JSON.stringify({ note }) }),
+  adminClaims: (status = "pending") => request<ListingClaim[]>(`/admin/claims?status=${status}`),
+  adminDecideClaim: (id: string, decision: "approve" | "reject") =>
+    request<ListingClaim>(`/admin/claims/${id}/${decision}`, { method: "POST" }),
+  adminImportListings: (text: string, default_city?: string) =>
+    request<{ created: number; updated: number; skipped: string[] }>("/admin/listings/import", {
+      method: "POST", body: JSON.stringify({ text, default_city: default_city || undefined }),
+    }),
   joinEvent: (eventId: string, body: { quantity: number; promoter_code?: string; note?: string }) =>
     request<JoinResult>(`/events/${eventId}/join`, { method: "POST", body: JSON.stringify(body) }),
   myRequests: () => request<EventRequest[]>("/event-requests/mine"),

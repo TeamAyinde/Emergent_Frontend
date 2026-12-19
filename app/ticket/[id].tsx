@@ -36,6 +36,7 @@ export default function TicketScreen() {
   }
 
   const d = new Date(ticket.event_date);
+  const cancelled = ticket.status === "cancelled" || ticket.status === "refunded";
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={{
@@ -90,12 +91,17 @@ export default function TicketScreen() {
             <Cell label="Paid" value={`$${ticket.total_paid.toFixed(2)}`} />
           </View>
 
-          <View style={[styles.statusWrap, ticket.checked_in && { backgroundColor: colors.surfaceTertiary }]}>
-            <Text style={[styles.statusText, ticket.checked_in && { color: colors.muted }]}>
-              {ticket.checked_in ? "CHECKED IN" : "VALID · Show at the door"}
+          <View style={[styles.statusWrap, (ticket.checked_in || cancelled) && { backgroundColor: colors.surfaceTertiary }]}>
+            <Text style={[styles.statusText, (ticket.checked_in || cancelled) && { color: colors.muted }]}>
+              {cancelled ? "CANCELLED" : ticket.checked_in ? "CHECKED IN" : "VALID · Show at the door"}
             </Text>
           </View>
         </View>
+        {!cancelled && !ticket.checked_in && d > new Date() ? (
+          <Pressable testID="ticket-cancel-btn" onPress={() => router.push(`/cancel-order?kind=ticket&id=${ticket.id}`)} style={styles.cancelLink}>
+            <Text style={styles.cancelLinkText}>Cancel order</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -141,6 +147,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandPrimary, paddingVertical: spacing.md, alignItems: "center",
   },
   statusText: { color: colors.onBrandPrimary, fontSize: 13, letterSpacing: 2, fontWeight: "800" },
+  cancelLink: { alignSelf: "center", padding: spacing.md, marginTop: spacing.md },
+  cancelLinkText: { color: colors.muted, fontSize: 14, fontWeight: "700", textDecorationLine: "underline" },
   perk: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg,
     backgroundColor: colors.brandTertiary, borderWidth: 1, borderColor: colors.brandPrimary },
   perkEmoji: { fontSize: 26 },

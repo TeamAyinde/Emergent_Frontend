@@ -70,7 +70,7 @@ export default function Membership() {
 
   const interval = selected === "gold" && yearly ? "year" : "month";
   const onPlan = !!sub?.active && sub.level === selected && sub.interval === interval;
-  const trial = selected === "bronze" && !!sub?.trial_available;
+  const trial = interval === "month" && !!sub?.trial_available;
   const renewDate = sub?.renews_at ? new Date(sub.renews_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" }) : "";
 
   return (
@@ -93,18 +93,18 @@ export default function Membership() {
         {sub?.active && sub.level ? (
           <View style={styles.subCard} testID="subscription-card">
             <Text style={styles.subTitle}>
-              {LEVEL_INFO[sub.level as Level].label} · {sub.status === "trialing" ? "free trial" : sub.status === "past_due" ? "payment due" : sub.interval === "year" ? "yearly" : "monthly"}
+              {LEVEL_INFO[sub.level as Level].label} · {sub.status === "trialing" ? "7-day trial" : sub.status === "past_due" ? "payment due" : sub.interval === "year" ? "yearly" : "monthly"}
             </Text>
             <Text style={styles.subText} testID="subscription-renewal">
               {sub.cancel_at_period_end
                 ? `Ends on ${renewDate}. You won't be charged again.`
                 : sub.status === "trialing"
-                  ? `Free until ${renewDate}, then $${LEVEL_INFO[sub.level as Level].price}/month.`
+                  ? `Trial until ${renewDate}, then $${LEVEL_INFO[sub.level as Level].price}/month. Cancel before then and you won't be charged again.`
                   : `Renews automatically on ${renewDate}${sub.interval === "year" ? " (yearly)" : ""}.`}
             </Text>
             {sub.manageable ? (
               <Pressable testID="subscription-toggle-btn" onPress={toggleRenewal} disabled={renewBusy} style={styles.subBtn}>
-                <Text style={styles.subBtnText}>{renewBusy ? "Updating…" : sub.cancel_at_period_end ? "Keep my plan" : "Cancel auto-renew"}</Text>
+                <Text style={styles.subBtnText}>{renewBusy ? "Updating…" : sub.cancel_at_period_end ? "Keep my plan" : "Cancel subscription"}</Text>
               </Pressable>
             ) : (
               <Text style={styles.subText} testID="subscription-manage-note">To change auto-renew, message your concierge.</Text>
@@ -116,7 +116,7 @@ export default function Membership() {
           const isCurrent = lvl === current;
           const isSel = lvl === selected;
           const price = lvl === "bronze" && bronzeFree ? "Free for women"
-            : lvl === "bronze" && sub?.trial_available ? `7 days free, then $${info.price}/mo` : `$${info.price}/mo`;
+            : sub?.trial_available ? `$1 for 7 days, then $${info.price}/mo` : `$${info.price}/mo`;
           return (
             <Pressable
               key={lvl}
@@ -167,7 +167,7 @@ export default function Membership() {
               busy ? "Opening checkout…"
                 : onPlan ? "Your current plan"
                   : selected === "bronze" && bronzeFree ? "Switch to free Bronze"
-                    : trial ? "Start 7-day free trial"
+                    : trial ? `Start 7 days for $1 · then $${LEVEL_INFO[selected].price}/mo`
                       : interval === "year" ? "Subscribe · $1,490/year"
                         : `Subscribe · $${LEVEL_INFO[selected].price}/month`
             }

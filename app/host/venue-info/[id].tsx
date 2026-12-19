@@ -11,7 +11,9 @@ import { PhotoButton } from "@/src/photo-button";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
-const CATS = ["Nightclub", "Lounge", "Rooftop", "Restaurant", "Afterhours", "Afterparties", "Bars & Lounges", "Special Events", "Private Security"];
+const CATS = ["Nightclub", "Lounge", "Bar", "Sports Bar", "Rooftop", "Restaurant", "Hotel", "Afterhours", "Afterparties", "Bars & Lounges", "Special Events", "Private Security"];
+// -1 = no refunds (members can still cancel to free the spot)
+const CANCEL_OPTIONS: [number, string][] = [[0, "Until start"], [24, "24 h before"], [48, "48 h before"], [72, "72 h before"], [-1, "No refunds"]];
 const KEYS = ["description", "image_url", "gallery", "address", "website", "phone", "email", "contact_phones", "promotions", "happy_hours", "birthday_perk", "welcome_message", "cuisine", "zip", "state", "country", "ladies_fee"] as const;
 type Form = Record<(typeof KEYS)[number], string>;
 
@@ -27,6 +29,9 @@ export default function VenueInfoEdit() {
   const [perk, setPerk] = useState<"" | "drink" | "entry">("");
   const [grade, setGrade] = useState<"" | "A" | "B" | "C">("");
   const [saved, setSaved] = useState(false);
+  const [cancelHours, setCancelHours] = useState(24);
+  const [refundTo, setRefundTo] = useState<"card" | "credit">("card");
+  const [tablePct, setTablePct] = useState("");
   const [ready, setReady] = useState(false); // fill the form once; later refetches must not wipe typed edits
   useEffect(() => {
     if (!v || ready) return;
@@ -34,6 +39,9 @@ export default function VenueInfoEdit() {
     setCat(v.category);
     setPerk((v.welcome_perk as "" | "drink" | "entry") ?? "");
     setGrade((v.health_grade as "" | "A" | "B" | "C") ?? "");
+    setCancelHours(v.cancel_hours === null ? -1 : v.cancel_hours ?? 24);
+    setRefundTo(v.cancel_refund_to ?? "card");
+    setTablePct(v.table_commission_pct ? String(v.table_commission_pct) : "");
     setF({
       description: v.description ?? "", image_url: v.image_url ?? "", gallery: (v.gallery ?? []).join("\n"), address: v.address ?? "",
       website: v.website ?? "", phone: v.phone ?? "", email: v.email ?? "", contact_phones: (v.contact_phones ?? []).join(", "),
@@ -42,7 +50,8 @@ export default function VenueInfoEdit() {
   }, [v, ready]);
   const save = useMutation({
     mutationFn: () => {
-      const body: Record<string, unknown> = { category: cat, welcome_perk: perk, health_grade: grade };
+      const body: Record<string, unknown> = { category: cat, welcome_perk: perk, health_grade: grade, cancel_hours: cancelHours, cancel_refund_to: refundTo };
+      if (tablePct.trim()) body.table_commission_pct = Number(tablePct);
       for (const k of KEYS) {
         const val = f[k].trim();
         if (!val && k !== "welcome_message") continue; // an empty welcome message clears it (default greeting is used)
@@ -116,7 +125,27 @@ export default function VenueInfoEdit() {
             </Pressable>
           ))}
         </View>
-        <FormField label="PAY PROMOTERS PER LADY ON FREE LIST (USD, MIN $10)" testID="vi-ladies-fee" value={f.ladies_fee} onChangeText={set("ladies_fee")} keyboardType="decimal-pad" placeholder="10" />
+        <FormField label="PAY PROMOTERS PER WOMAN THEY BRING (USD, $10–$20 TYPICAL)" testID="vi-ladies-fee" value={f.ladies_fee} onChangeText={set("ladies_fee")} keyboardType="decimal-pad" placeholder="10" />
+        <FormField label="PROMOTER COMMISSION ON TABLES & BOTTLES (%, 10–20)" testID="vi-table-pct" value={tablePct} onChangeText={(t) => { setSaved(false); setTablePct(t); }} keyboardType="decimal-pad" placeholder="10" />
+        <Text style={styles.perkLabel}>CANCELLATION: FULL REFUND IF THE GUEST CANCELS…</Text>
+        <View style={styles.perkRow}>
+          {CANCEL_OPTIONS.map(([h, label]) => (
+            <Pressable key={h} testID={`vi-cancel-${h}`} onPress={() => { setSaved(false); setCancelHours(h); }}
+              style={[styles.perkChip, cancelHours === h && styles.perkOn]}>
+              <Text style={[styles.perkText, cancelHours === h && { color: colors.onBrandPrimary }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {cancelHours !== -1 ? (
+          <View style={styles.perkRow}>
+            {([["card", "Refund to card"], ["credit", "Refund as Nocturne credit"]] as const).map(([k, label]) => (
+              <Pressable key={k} testID={`vi-refund-${k}`} onPress={() => { setSaved(false); setRefundTo(k); }}
+                style={[styles.perkChip, refundTo === k && styles.perkOn]}>
+                <Text style={[styles.perkText, refundTo === k && { color: colors.onBrandPrimary }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <LuxButton testID="vi-save" label="Save venue info" onPress={() => save.mutate()} loading={save.isPending} />
         {save.error ? <Text style={styles.err} testID="vi-error">{save.error.message}</Text> : null}
         {saved ? <Text style={styles.ok} testID="vi-saved">Saved ✓ Guests see this on your venue page; new followers get your welcome message.</Text> : null}

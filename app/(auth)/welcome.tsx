@@ -39,7 +39,7 @@ export default function Welcome() {
         <View style={styles.bottom}>
           <View style={styles.perks}>
             <Perk label="Free for women" />
-            {DIGITAL_SALES_ALLOWED ? <Perk label="1-month free for men" /> : null}
+            {DIGITAL_SALES_ALLOWED ? <Perk label="Men: 7 days for $1" /> : null}
             <Perk label="Promoters earn on every guest" />
           </View>
           <AppleButton testID="welcome-apple-btn" />

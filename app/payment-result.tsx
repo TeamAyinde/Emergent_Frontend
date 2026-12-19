@@ -88,7 +88,7 @@ export default function PaymentResult() {
   const view = {
     paid: {
       icon: "check-circle", color: colors.success,
-      title: st?.kind === "membership" && st.amount === 0 ? "Free trial started" : "Payment confirmed",
+      title: st?.kind === "membership" && st.amount <= 1 ? "Your 7 days have started" : "Payment confirmed",
       text: st ? (st.amount === 0 ? st.label : `${st.label} · $${st.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : "",
     },
     pending: { icon: "clock", color: colors.brandPrimary, title: timedOut ? "Still confirming…" : "Confirming payment…",

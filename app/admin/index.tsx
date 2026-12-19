@@ -103,6 +103,16 @@ export default function AdminDashboard() {
           <View style={styles.rowBetween}>
             <Text style={styles.cardTitle}>Concierge & hosting</Text>
           </View>
+          <Pressable testID="admin-import-btn" onPress={() => router.push("/admin/import-listings")} style={styles.listRow}>
+            <FeatherIcon name="upload" size={18} color={colors.brandPrimary} />
+            <Text style={[styles.rowTitle, { flex: 1 }]}>Business listings · add from a list</Text>
+            <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable testID="admin-claims-btn" onPress={() => router.push("/admin/claims")} style={styles.listRow}>
+            <FeatherIcon name="briefcase" size={18} color={colors.brandPrimary} />
+            <Text style={[styles.rowTitle, { flex: 1 }]}>Listing claims · approve businesses</Text>
+            <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
           <Pressable testID="admin-partners-btn" onPress={() => router.push("/admin/partners")} style={styles.listRow}>
             <FeatherIcon name="star" size={18} color={colors.brandPrimary} />
             <Text style={[styles.rowTitle, { flex: 1 }]}>Luxe partners · add & edit</Text>
