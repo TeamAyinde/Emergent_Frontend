@@ -23,7 +23,7 @@ export function IntroVideo() {
   }, [started, player]);
 
   // Portrait 9:16 film: as wide as the column allows, but never taller than ~460 pt (phones, iPad, web)
-  const cardWidth = Math.min(width - spacing.lg * 2, 260);
+  const cardWidth = Math.min(width - spacing.lg * 4, 340);
   const cardHeight = (cardWidth * 16) / 9;
 
   return (
@@ -37,8 +37,10 @@ export function IntroVideo() {
         {started ? (
           <VideoView
             player={player}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            // explicit size: on the web a <video> ignores absolute edges and would overflow (cropped picture, hidden controls)
+            style={{ width: cardWidth, height: cardHeight }}
+            contentFit="contain"
+            playsInline
             nativeControls
             fullscreenOptions={{ enable: true }}
             allowsPictureInPicture={false}

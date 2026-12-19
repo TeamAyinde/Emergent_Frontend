@@ -84,7 +84,18 @@ export default function Search() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={data ? <Text style={styles.count} testID="search-count">
           {rows.length} result{rows.length === 1 ? "" : "s"}{debounced.where ? ` in ${debounced.where}` : ""}{isFetching ? " · updating…" : ""}</Text> : undefined}
-        ListEmptyComponent={data ? <Text style={styles.empty}>Nothing here yet — try a nearby city, the state, or the country.</Text> : undefined}
+        ListEmptyComponent={data ? (
+          <View style={{ alignItems: "center", gap: spacing.md }} testID="search-empty">
+            <Text style={styles.empty}>
+              {debounced.where ? `Nothing listed in ${debounced.where} yet — try a nearby city, the state, or search everywhere.` : "Nothing matches that yet — try another word."}
+            </Text>
+            {debounced.where ? (
+              <Pressable testID="search-everywhere" onPress={() => setWhere("")} style={styles.quick}>
+                <Text style={{ color: colors.brandPrimary, fontWeight: "700" }}>Search everywhere</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : undefined}
         renderItem={({ item }) => (
           <Pressable testID={`search-row-${item.key}`} onPress={() => router.push(item.href as never)} style={styles.row}>
             {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
