@@ -6,6 +6,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { UpdatesInsightCard } from "@/src/updates-insight-card";
 import { FollowerInsightsCard, HostDigestCard, PartyPostStatsCard, PartyPostsCard, WelcomeResultsCard } from "@/src/host-week";
+import { useHostVenueList, VenueSearch } from "@/src/host-venues";
 import { api } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
@@ -20,7 +21,7 @@ export default function HostStudio() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data, isLoading, refetch, isRefetching } = useQuery({ queryKey: ["host-events"], queryFn: () => api.hostEvents() });
-  const { data: venues } = useQuery({ queryKey: ["host-venues"], queryFn: () => api.hostVenues() });
+  const { venues, shown, many, q, setQ, total } = useHostVenueList();
 
   return (
     <View style={styles.root}>
@@ -56,17 +57,18 @@ export default function HostStudio() {
               <FollowerInsightsCard />
               <WelcomeResultsCard />
               <Text style={styles.muted}>
-                {venues?.length ? `Your venues: ${venues.map((v) => v.name).join(", ")}` : "Add your venue when you post your first event."}
+                {!venues?.length ? "Add your venue when you post your first event." : many ? `${total} venues on Nocturne` : `Your venues: ${venues.map((v) => v.name).join(", ")}`}
               </Text>
               {venues?.length ? <Text style={styles.section}>Featured boosts</Text> : null}
-              {venues?.map((v) => (
+              {many ? <VenueSearch q={q} setQ={setQ} total={total} shown={shown?.length ?? 0} testID="host-venue-search" /> : null}
+              {shown?.map((v) => (
                 <Pressable key={`info-${v.id}`} testID={`edit-venue-info-${v.id}`} onPress={() => router.push(`/host/venue-info/${v.id}`)}
                   style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: 999, borderWidth: 1, borderColor: colors.brandPrimary }}>
                   <Text style={{ color: colors.brandPrimary, fontWeight: "800" }}>Edit {v.name} profile, contacts & deals</Text>
                 </Pressable>
               ))}
-              {venues?.map((v) => <BoostCard key={v.id} venue={v} />)}
-              {venues ? <DoorStaffCard venues={venues} /> : null}
+              {shown?.map((v) => <BoostCard key={v.id} venue={v} />)}
+              {shown?.length ? <DoorStaffCard venues={shown} /> : null}
               <MonthReportCard />
               <DealLeaderboard />
               <Text style={styles.section}>Your events</Text>

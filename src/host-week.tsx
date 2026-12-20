@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { api } from "./api";
+import { useHostVenueList, VenueSearch } from "./host-venues";
 import { colors, radius, spacing } from "./theme";
 
 const day = (d: string) => new Date(d).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric", timeZone: "America/Los_Angeles" }); // venue time
@@ -14,7 +15,7 @@ type Suggestion = Awaited<ReturnType<typeof api.updateSuggestions>>[number];
 export function PartyPostsCard() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["update-suggestions"], queryFn: api.updateSuggestions });
-  const { data: venues } = useQuery({ queryKey: ["host-venues"], queryFn: () => api.hostVenues() });
+  const { venues, shown, many, q, setQ, total } = useHostVenueList();
   const auto = useMutation({
     mutationFn: ({ vid, on }: { vid: string; on: boolean }) => api.setAutoPosts(vid, on),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["host-venues"] }); qc.invalidateQueries({ queryKey: ["update-suggestions"] }); },
@@ -24,7 +25,8 @@ export function PartyPostsCard() {
     <View style={styles.card} testID="party-posts">
       <Text style={styles.title}>Post before your party</Text>
       <Text style={styles.muted}>Ready-made updates for your followers, sent at 3 PM the afternoon before. Edit anything first.</Text>
-      {venues.map((v) => (
+      {many ? <VenueSearch q={q} setQ={setQ} total={total} shown={shown?.length ?? 0} testID="auto-posts-search" /> : null}
+      {(shown ?? []).map((v) => (
         <View key={v.id} style={styles.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.text}>Auto-post for {v.name}</Text>

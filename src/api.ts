@@ -889,7 +889,7 @@ export type EventRequest = {
 };
 export type JoinResult = { result: "ticket" | "pending" | "waitlisted" | "payment_required"; ticket: Ticket | null; request: EventRequest | null };
 export type HostEvent = {
-  id: string; title: string; venue_name: string; date: string; price: number; tickets_sold: number; capacity: number;
+  id: string; title: string; venue_id?: string | null; venue_name: string; date: string; price: number; tickets_sold: number; capacity: number;
   approval_required: boolean; pending_requests: number; tables_booked: number; tables_total: number; checked_in: number;
 };
 export type HostEventDetail = {
