@@ -79,7 +79,7 @@ export type VenueInfo = {
   health_grade?: string | null; cuisine?: string | null; dinner_settings?: DinnerSettings | null;
   plan_badge?: string | null; plan_rank?: number | null; zip?: string | null; country?: string | null;
   cancel_hours?: number | null; cancel_refund_to?: "card" | "credit"; table_commission_pct?: number | null;
-  listing?: boolean; claim_pending?: boolean;
+  listing?: boolean; claim_pending?: boolean; verified?: boolean;
 };
 export type Profile = {
   id: string; full_name: string; role: string; level: string; bio: string | null; photo_url: string | null; gallery: string[];
@@ -100,6 +100,13 @@ export type SecurityRequest = {
   balance?: { amount: number } | null;
   review?: { stars: number; comment: string | null } | null; created_at: string;
 };
+export type VenueTapKind = "call" | "directions" | "website" | "email";
+export type LeadRow = {
+  venue_id: string; name: string; city: string; category: string; phone: string | null; email: string | null;
+  verified: boolean; claim_pending: boolean; calls: number; directions: number; website: number; email_taps: number;
+  total: number; people: number;
+};
+export type LeadsReport = { days: number; total: number; calls: number; venues: LeadRow[] };
 export type Venue = VenueInfo & {
   id: string;
   name: string;
@@ -319,8 +326,9 @@ export const api = {
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
   getEvent: (id: string) => request<EventItem>(`/events/${id}`),
 
-  listVenues: (q?: string, section?: string, group?: VenueGroup) => {
+  listVenues: (q?: string, section?: string, group?: VenueGroup, bookable?: boolean) => {
     const p = new URLSearchParams();
+    if (bookable) p.set("bookable", "true");
     if (q) p.set("q", q);
     if (section) p.set("section", section);
     if (group) p.set("group", group);
@@ -511,6 +519,11 @@ export const api = {
   cancelOrder: (kind: OrderKind, id: string) => request<CancelQuote>(`/orders/${kind}/${id}/cancel`, { method: "POST" }),
   claimListing: (venueId: string, note: string) =>
     request<ListingClaim>(`/venues/${venueId}/claim`, { method: "POST", body: JSON.stringify({ note }) }),
+  /** Counts the people Nocturne sends to a business (never blocks the tap). */
+  logVenueTap: (venueId: string, kind: VenueTapKind) =>
+    request<void>(`/venues/${venueId}/tap`, { method: "POST", body: JSON.stringify({ kind }) }).catch(() => undefined),
+  adminLeads: (days = 30, unclaimedOnly = false) =>
+    request<LeadsReport>(`/admin/leads?days=${days}${unclaimedOnly ? "&unclaimed_only=true" : ""}`),
   adminClaims: (status = "pending") => request<ListingClaim[]>(`/admin/claims?status=${status}`),
   adminDecideClaim: (id: string, decision: "approve" | "reject") =>
     request<ListingClaim>(`/admin/claims/${id}/${decision}`, { method: "POST" }),

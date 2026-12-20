@@ -29,6 +29,7 @@ export default function Venues() {
   const [tab, setTab] = useState<"venues" | "luxe" | "journal">("venues");
   const [section, setSection] = useState<"" | "restaurants">("");
   const [group, setGroup] = useState<"" | VenueGroup>("");
+  const [bookable, setBookable] = useState(false); // only venues that take bookings in the app
   // home-screen shortcuts open a specific board (Restaurants or Luxe)
   const params = useLocalSearchParams<{ tab?: string; section?: string; group?: string; t?: string }>();
   useEffect(() => {
@@ -46,8 +47,8 @@ export default function Venues() {
     }
   }, [params.tab, params.section, params.group, params.t]);
   const { data, isLoading } = useQuery({
-    queryKey: ["venues", q, section, group],
-    queryFn: () => api.listVenues(q || undefined, section || undefined, group || undefined),
+    queryKey: ["venues", q, section, group, bookable],
+    queryFn: () => api.listVenues(q || undefined, section || undefined, group || undefined, bookable),
   });
   const pick = (k: string) => {
     if (k === "a-grade") {
@@ -99,6 +100,9 @@ export default function Venues() {
         ) : null}
         {tab === "venues" ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sectionRow}>
+            <Pressable testID="venue-bookable-chip" onPress={() => setBookable((b) => !b)} style={[styles.secChip, bookable && styles.segBtnOn]}>
+              <Text style={[styles.segText, bookable && styles.segTextOn]}>✓ Bookable now</Text>
+            </Pressable>
             {[["", "All"], ...VENUE_GROUPS.map((g) => [g.key, g.title]), ["a-grade", "🍽 A-grade"]].map(([k, label]) => (
               <Pressable key={k || "all"} testID={`venue-section-${k || "all"}`} onPress={() => pick(k)} style={[styles.secChip, chipOn(k) && styles.segBtnOn]}>
                 <Text style={[styles.segText, chipOn(k) && styles.segTextOn]}>{label}</Text>
@@ -125,7 +129,7 @@ export default function Venues() {
           columnWrapperStyle={{ gap: spacing.md }}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing["3xl"], gap: spacing.md }}
           renderItem={({ item }) => <VenueCard v={item} onPress={() => router.push(`/venue/${item.id}`)} />}
-          ListEmptyComponent={<Text style={styles.subtitle}>{section ? "No A-grade restaurants here yet." : "No venues found."}</Text>}
+          ListEmptyComponent={<Text style={styles.subtitle}>{section ? "No A-grade restaurants here yet." : bookable ? "No bookable venues here yet — turn off “Bookable now” to see every place." : "No venues found."}</Text>}
         />
       )}
     </View>
@@ -160,7 +164,10 @@ function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
           </View>
         </View>
         <Text style={styles.name} numberOfLines={1}>{v.name}</Text>
-        <Text style={styles.city}>{v.city} · {v.price_range}</Text>
+        <Text style={styles.city} numberOfLines={1}>
+          {v.verified ? <Text style={styles.verified} testID={`venue-verified-${v.id}`}>✓ Verified · </Text> : null}
+          {v.city} · {v.price_range}
+        </Text>
       </View>
     </Pressable>
   );
@@ -209,4 +216,5 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   name: { color: colors.onSurface, fontSize: 15, fontWeight: "700" },
   city: { color: colors.muted, fontSize: 12 },
+  verified: { color: colors.brandPrimary, fontWeight: "800" },
 });

@@ -101,7 +101,7 @@ export default function Home() {
   const venueRails = VENUE_GROUPS.filter((g) => g.key !== "restaurants").map((g) => ({
     ...g,
     places: (allVenues ?? []).filter((v) => inCity(v.city) && inGroup(v, g.key)).slice(0, 12).map((v) => ({
-      id: v.id, name: v.name, image_url: v.image_url, label: v.category,
+      id: v.id, name: v.name, image_url: v.image_url, label: v.verified ? `${v.category} · ✓ Verified` : v.category,
       sub: `${ratingLabel(v)} · ${v.city}${v.price_range ? ` · ${v.price_range}` : ""}`,
     })),
   }));

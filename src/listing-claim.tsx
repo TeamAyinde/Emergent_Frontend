@@ -62,7 +62,10 @@ export function ListingCallBar({ v, bottom }: { v: Venue; bottom: number }) {
   if (!v.phone) return null;
   return (
     <View style={[styles.sticky, { paddingBottom: bottom }]}>
-      <LuxButton testID="listing-call-btn" label={`Call ${v.name}`} onPress={() => Linking.openURL(`tel:${v.phone!.replace(/[^+\d]/g, "")}`)} />
+      <LuxButton testID="listing-call-btn" label={`Call ${v.name}`} onPress={() => {
+        api.logVenueTap(v.id, "call");
+        Linking.openURL(`tel:${v.phone!.replace(/[^+\d]/g, "")}`);
+      }} />
     </View>
   );
 }

@@ -110,6 +110,12 @@ export default function VenueDetails() {
           <View style={styles.heroBottom} pointerEvents="none">
             <Text style={styles.cat}>{[v.category, v.cuisine].filter(Boolean).join(" · ").toUpperCase()}{v.health_grade ? ` · GRADE ${v.health_grade}` : ""}</Text>
             <Text style={styles.name}>{v.name}</Text>
+            {v.verified ? (
+              <View style={styles.verified} testID="venue-verified">
+                <FeatherIcon name="check-circle" size={13} color={colors.onBrandPrimary} />
+                <Text style={styles.verifiedText}>Verified · book in the app</Text>
+              </View>
+            ) : null}
             <View style={styles.metaRow}>
               <FeatherIcon name="map-pin" size={13} color={colors.muted} />
               <Text style={styles.meta}>{v.city}, {v.state}</Text>
@@ -225,7 +231,7 @@ export default function VenueDetails() {
         ) : (
         <LuxButton
           testID="confirm-reservation-btn"
-          label={book.isPending ? "Opening checkout…" : `Pay deposit · $${total.toFixed(2)}`}
+          label={book.isPending ? "Opening checkout…" : `Book now · $${total.toFixed(2)} deposit`}
           onPress={() => book.mutate()}
           loading={book.isPending}
         />
@@ -257,6 +263,11 @@ const styles = StyleSheet.create({
   heroBottom: { position: "absolute", bottom: spacing.lg, left: spacing.lg, right: spacing.lg },
   cat: { color: colors.brandPrimary, fontSize: 11, letterSpacing: 2, fontWeight: "700" },
   name: { color: colors.onSurface, fontSize: 34, fontWeight: "800", marginTop: 6 },
+  verified: {
+    flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.xs,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.brandPrimary,
+  },
+  verifiedText: { color: colors.onBrandPrimary, fontSize: 12, fontWeight: "800" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.xs },
   meta: { color: colors.muted, fontSize: 13 },
   metaDot: { color: colors.muted, marginHorizontal: 2 },
