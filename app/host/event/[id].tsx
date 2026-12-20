@@ -72,6 +72,16 @@ export default function HostEvent() {
           ) : null}
           {ev && new Date(ev.date) < new Date() ? <SummaryCard eventId={id!} /> : null}
           {ev ? (
+            <Pressable testID="host-sell-btn" onPress={() => router.push(`/host/sell/${id}`)} style={styles.sellCard}>
+              <FeatherIcon name="tag" size={20} color={colors.onBrandPrimary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sellTitle}>Selling tools</Text>
+                <Text style={styles.sellSub}>Ticket types · discount codes · tracking links & QR · comps · kickback · private · export</Text>
+              </View>
+              <FeatherIcon name="chevron-right" size={20} color={colors.onBrandPrimary} />
+            </Pressable>
+          ) : null}
+          {ev ? (
             <View style={styles.flyerCard} testID="host-flyer-card">
               <Text style={styles.flyerTitle}>Event flyer</Text>
               <FlyerPicker eventId={id!} testID="host-flyer" />
@@ -156,6 +166,9 @@ function RequestRow({ r, busy, onDecide }: { r: EventRequest; busy: boolean; onD
 }
 
 const styles = StyleSheet.create({
+  sellCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.brandPrimary },
+  sellTitle: { color: colors.onBrandPrimary, fontSize: 16, fontWeight: "800" },
+  sellSub: { color: colors.onBrandPrimary, fontSize: 12, opacity: 0.85, marginTop: 2 },
   root: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   iconBtn: {

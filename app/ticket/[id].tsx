@@ -87,8 +87,8 @@ export default function TicketScreen() {
           <View style={styles.rowGrid}>
             <Cell label="Date" value={d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })} />
             <Cell label="Time" value={d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })} />
-            <Cell label="Qty" value={`${ticket.quantity}`} />
-            <Cell label="Paid" value={`$${ticket.total_paid.toFixed(2)}`} />
+            <Cell label={ticket.tier_name ? ticket.tier_name : "Qty"} value={`${ticket.quantity}`} />
+            <Cell label="Paid" value={ticket.comp ? "Comp" : `$${ticket.total_paid.toFixed(2)}`} />
           </View>
 
           <View style={[styles.statusWrap, (ticket.checked_in || cancelled) && { backgroundColor: colors.surfaceTertiary }]}>

@@ -44,6 +44,7 @@ export default function HostStudio() {
             <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
               <BusinessPlanCard />
               <LuxButton testID="host-new-event-btn" label="Post a new event" onPress={() => router.push("/host/new-event")} />
+              <LuxButton testID="host-blast-btn" variant="secondary" label="Message past guests" onPress={() => router.push("/host/blast")} />
               <LuxButton testID="host-dinners-btn" variant="secondary" label="Dinner reservations" onPress={() => router.push("/host/dinners")} />
               <LuxButton testID="host-pickups-btn" variant="secondary" label="Pastry pickups & menu" onPress={() => router.push("/host/pickups")} />
               <EarningsCard />

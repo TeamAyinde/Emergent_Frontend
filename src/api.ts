@@ -147,6 +147,35 @@ export type EventItem = {
   doors_at?: string | null;
   ends_at?: string | null;
   series_id?: string | null;
+  tiers?: EventTier[];
+  created_by?: string | null;
+  kickback_pct?: number | null;
+  private?: boolean;
+  locked?: boolean; // private and you haven't entered the password
+};
+
+export type EventTier = {
+  id: string; name: string; price: number; on_sale: boolean; note: string; left: number | null; ends_at: string | null;
+};
+export type TierEdit = {
+  id?: string; name: string; price: number; quantity: number | null; ends_at: string | null; after_previous: boolean; hidden: boolean;
+};
+export type PricePreview = {
+  tier_id: string | null; tier_name: string | null; list_price: number; unit_price: number; promo_code: string | null; promo_label: string | null;
+};
+export type PromoCode = {
+  id: string; code: string; kind: "pct" | "amount"; value: number; event_id: string | null; event_title: string | null;
+  max_uses: number | null; uses: number; tickets: number; expires_at: string | null; active: boolean;
+};
+export type TrackLink = { id: string; code: string; label: string; clicks: number; orders: number; tickets: number; revenue: number; created_at: string };
+export type Kickback = { active: boolean; pct: number; code: string | null; can_share: boolean; tickets_sold: number; earned: number };
+export type CompGuest = {
+  id: string; name: string; email: string | null; quantity: number; note: string | null; ticket_id: string | null; checked_in: boolean; created_at: string;
+};
+export type BlastAudience = { people: number; email_opt_in: number; sms_opt_in: number; last_sent_at: string | null; next_allowed_at: string | null };
+export type EventChatMessage = { id: string; user_id: string; name: string; host: boolean; text: string; created_at: string };
+export type SaleOptions = {
+  tier_id?: string; discount_code?: string; link_code?: string; password?: string; host_updates?: boolean;
 };
 
 export type Ticket = {
@@ -166,6 +195,8 @@ export type Ticket = {
   status?: "confirmed" | "cancelled" | "refunded";
   ladies_free?: boolean;
   guest_woman?: boolean | null;
+  tier_name?: string | null;
+  comp?: boolean;
 };
 
 export type OrderKind = "ticket" | "table" | "reservation";
@@ -227,6 +258,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+/** Same as `request` but returns the body as text (CSV downloads). */
+async function requestText(path: string): Promise<string> {
+  const token = await tokenStore.getItem();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path}`, { headers });
+  if (!response.ok) {
+    let msg = "Request failed";
+    try {
+      const d = await response.json();
+      if (typeof d?.detail === "string") msg = d.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+  return response.text();
 }
 
 export const api = {
@@ -324,7 +372,41 @@ export const api = {
     request<{ url: string }>("/connect/onboard", { method: "POST", body: JSON.stringify(body) }),
 
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
-  getEvent: (id: string) => request<EventItem>(`/events/${id}`),
+  getEvent: (id: string, pw?: string) => request<EventItem>(`/events/${id}${pw ? `?pw=${encodeURIComponent(pw)}` : ""}`),
+  // ---- selling tools (ticket types, codes, kickback, links, private, comps, export, blasts, chat) ----
+  eventPrice: (id: string, body: { tier_id?: string; promo_code?: string; quantity: number; password?: string }) =>
+    request<PricePreview>(`/events/${id}/price`, { method: "POST", body: JSON.stringify(body) }),
+  unlockEvent: (id: string, password: string) =>
+    request<{ ok: boolean }>(`/events/${id}/unlock`, { method: "POST", body: JSON.stringify({ password }) }),
+  hostTiers: (id: string) => request<(TierEdit & { id: string; sold: number; on_sale: boolean; note: string })[]>(`/host/events/${id}/tiers`),
+  setTiers: (id: string, tiers: TierEdit[]) =>
+    request<EventItem>(`/host/events/${id}/tiers`, { method: "PUT", body: JSON.stringify({ tiers }) }),
+  salesSettings: (id: string) => request<{ kickback_pct: number; private: boolean }>(`/host/events/${id}/sales-settings`),
+  saveSalesSettings: (id: string, body: { kickback_pct?: number; password?: string }) =>
+    request<{ kickback_pct: number; private: boolean }>(`/host/events/${id}/sales-settings`, { method: "PUT", body: JSON.stringify(body) }),
+  promoCodes: (eventId?: string) => request<PromoCode[]>(`/host/promo-codes${eventId ? `?event_id=${eventId}` : ""}`),
+  createPromo: (body: { code: string; kind: "pct" | "amount"; value: number; event_id?: string | null; max_uses?: number | null; expires_at?: string | null }) =>
+    request<PromoCode>("/host/promo-codes", { method: "POST", body: JSON.stringify(body) }),
+  endPromo: (id: string) => request<void>(`/host/promo-codes/${id}`, { method: "DELETE" }),
+  trackLinks: (eventId: string) => request<TrackLink[]>(`/host/events/${eventId}/links`),
+  createTrackLink: (eventId: string, label: string) =>
+    request<TrackLink>(`/host/events/${eventId}/links`, { method: "POST", body: JSON.stringify({ label }) }),
+  deleteTrackLink: (eventId: string, id: string) => request<void>(`/host/events/${eventId}/links/${id}`, { method: "DELETE" }),
+  myKickback: (eventId: string) => request<Kickback>(`/events/${eventId}/kickback`),
+  comps: (eventId: string) => request<CompGuest[]>(`/host/events/${eventId}/comps`),
+  addComp: (eventId: string, body: { name: string; email?: string; quantity: number; note?: string }) =>
+    request<CompGuest>(`/host/events/${eventId}/comps`, { method: "POST", body: JSON.stringify(body) }),
+  toggleCompCheckin: (eventId: string, id: string) => request<CompGuest>(`/host/events/${eventId}/comps/${id}/checkin`, { method: "PUT" }),
+  removeComp: (eventId: string, id: string) => request<void>(`/host/events/${eventId}/comps/${id}`, { method: "DELETE" }),
+  attendeesCsv: (eventId: string) => requestText(`/host/events/${eventId}/attendees.csv`),
+  blastAudience: (venueId: string, onlyEventId?: string) =>
+    request<BlastAudience>(`/host/blasts/audience?venue_id=${venueId}${onlyEventId ? `&only_event_id=${onlyEventId}` : ""}`),
+  sendBlast: (body: { venue_id: string; title: string; message: string; event_id?: string; only_event_id?: string }) =>
+    request<BlastAudience>("/host/blasts", { method: "POST", body: JSON.stringify(body) }),
+  eventChat: (eventId: string) => request<{ can_post: boolean; is_host: boolean; messages: EventChatMessage[] }>(`/events/${eventId}/chat`),
+  postChat: (eventId: string, text: string) =>
+    request<EventChatMessage>(`/events/${eventId}/chat`, { method: "POST", body: JSON.stringify({ text }) }),
+  deleteChat: (eventId: string, id: string) => request<void>(`/events/${eventId}/chat/${id}`, { method: "DELETE" }),
 
   listVenues: (q?: string, section?: string, group?: VenueGroup, bookable?: boolean) => {
     const p = new URLSearchParams();
@@ -531,7 +613,7 @@ export const api = {
     request<{ created: number; updated: number; skipped: string[] }>("/admin/listings/import", {
       method: "POST", body: JSON.stringify({ text, default_city: default_city || undefined }),
     }),
-  joinEvent: (eventId: string, body: { quantity: number; promoter_code?: string; note?: string }) =>
+  joinEvent: (eventId: string, body: { quantity: number; promoter_code?: string; note?: string } & SaleOptions) =>
     request<JoinResult>(`/events/${eventId}/join`, { method: "POST", body: JSON.stringify(body) }),
   myRequests: () => request<EventRequest[]>("/event-requests/mine"),
   eventGuests: (eventId: string) => request<{ count: number; visible: boolean; names: string[] }>(`/events/${eventId}/guests`),
@@ -621,7 +703,7 @@ export const api = {
 };
 
 export type CheckoutBody =
-  | { kind: "ticket"; event_id: string; quantity: number; promoter_code?: string }
+  | ({ kind: "ticket"; event_id: string; quantity: number; promoter_code?: string } & SaleOptions)
   | { kind: "table"; event_id: string; table_id: string; party_size: number }
   | { kind: "reservation"; venue_id: string; date: string; party_size: number; service_type: string; notes?: string }
   | { kind: "membership"; level: string; interval?: "month" | "year" }

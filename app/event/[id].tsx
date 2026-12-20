@@ -26,9 +26,11 @@ import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
 import { TableMap } from "@/src/table-map";
 import { startCheckout } from "@/src/payments";
 import { SpotlightCard } from "@/src/spotlight-card";
+import { DiscountCode, EventChatButton, KickbackCard, PrivateLock, TierPicker, UpdatesOptIn } from "@/src/event-sales";
+import type { PricePreview } from "@/src/api";
 
 export default function EventDetails() {
-  const { id, tables, code: refCode } = useLocalSearchParams<{ id: string; tables?: string; code?: string }>();
+  const { id, tables, code: refCode, src, pw: pwParam } = useLocalSearchParams<{ id: string; tables?: string; code?: string; src?: string; pw?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -38,8 +40,13 @@ export default function EventDetails() {
   const lvl = (user?.level ?? "bronze") as Level;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
+  const [pw, setPw] = useState(typeof pwParam === "string" ? pwParam : "");
+  const [tierId, setTierId] = useState<string | undefined>();
+  const [promo, setPromo] = useState<PricePreview | null>(null);
+  const [hostUpdates, setHostUpdates] = useState(false);
+  const linkCode = typeof src === "string" ? src : undefined;
 
-  const { data: ev, isLoading } = useQuery({ queryKey: ["event", id], queryFn: () => api.getEvent(id!) });
+  const { data: ev, isLoading } = useQuery({ queryKey: ["event", id, pw], queryFn: () => api.getEvent(id!, pw || undefined) });
   const { data: deal } = useQuery({
     queryKey: ["my-deal", id],
     queryFn: () => api.myDeal(id!),
@@ -60,9 +67,13 @@ export default function EventDetails() {
   const buy = useMutation({
     mutationFn: async () => {
       const promoter_code = code.trim() || undefined;
-      const res = await api.joinEvent(id!, { promoter_code, quantity: qty });
+      const sale = {
+        tier_id: selectedTier?.id, discount_code: promo?.promo_code ?? undefined, link_code: linkCode,
+        password: pw || undefined, host_updates: hostUpdates,
+      };
+      const res = await api.joinEvent(id!, { promoter_code, quantity: qty, ...sale });
       if (res.result === "payment_required") {
-        await startCheckout({ kind: "ticket", event_id: id!, quantity: qty, promoter_code }, router);
+        await startCheckout({ kind: "ticket", event_id: id!, quantity: qty, promoter_code, ...sale }, router);
       }
       return res;
     },
@@ -84,7 +95,35 @@ export default function EventDetails() {
     );
   }
 
-  const gross = ev.price * qty;
+  if (ev.locked) {
+    return (
+      <View style={styles.root}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+          <View style={styles.hero}>
+            <Image source={ev.image_url} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={18} />
+            <LinearGradient colors={["rgba(9,9,11,0.5)", "transparent", "rgba(9,9,11,1)"]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+            <Pressable testID="event-back" onPress={() => router.back()} style={[styles.back, { top: insets.top + spacing.sm }]}>
+              <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
+            </Pressable>
+            <View style={styles.heroBottom}>
+              <Text style={styles.title}>{ev.title}</Text>
+              <Text style={styles.venue}>{ev.venue_name} · {new Date(ev.date).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })}</Text>
+            </View>
+          </View>
+          <View style={styles.body}>
+            <PrivateLock eventId={ev.id} onUnlock={setPw} />
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  const tiers = ev.tiers ?? [];
+  const selectedTier = tiers.find((t) => t.id === tierId && t.on_sale) ?? tiers.find((t) => t.on_sale);
+  const listUnit = selectedTier ? selectedTier.price : ev.price;
+  const unit = promo && promo.tier_id === (selectedTier?.id ?? null) ? promo.unit_price : listUnit;
+  const promoOff = (listUnit - unit) * qty;
+  const gross = unit * qty;
   const discount = gross * LEVEL_INFO[lvl].discount;
   const dealPct = deal?.pct ?? 0;
   const dealQty = Math.min(qty, deal?.qty ?? 0);
@@ -98,8 +137,9 @@ export default function EventDetails() {
   const d = new Date(ev.date);
   const credit = Math.min(user?.credit_balance ?? 0, total);
   const maxQty = Math.min(8, 1 + (ev.plus_one_limit ?? 7));
-  const left = Math.max(0, (ev.capacity ?? 200) - ev.tickets_sold);
-  const soldOut = left < qty;
+  const tierLeft = selectedTier?.left ?? null;
+  const left = Math.max(0, Math.min((ev.capacity ?? 200) - ev.tickets_sold, tierLeft ?? Infinity));
+  const soldOut = left < qty || (tiers.length > 0 && !selectedTier);
   const due = total - credit;
   const payLabel = due > 0 ? `Pay $${due.toFixed(2)} · Card` : "Get ticket";
   const joinLabel = approvedReq
@@ -147,7 +187,8 @@ export default function EventDetails() {
             {ev.doors_at ? <InfoChip icon="log-in" label={`Doors ${new Date(ev.doors_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} /> : null}
             <InfoChip icon="clock" label={`Starts ${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} />
             {ev.ends_at ? <InfoChip icon="moon" label={`Ends ${new Date(ev.ends_at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`} /> : null}
-            <InfoChip icon="dollar-sign" label={`From $${ev.price}`} />
+            <InfoChip icon="dollar-sign" label={ev.price > 0 ? `From $${ev.price}` : "Free"} />
+            {ev.private ? <InfoChip icon="lock" label="Private" /> : null}
             <InfoChip icon="users" label={left > 0 ? `${left} spots left` : "Sold out"} />
             {ev.approval_required ? <InfoChip icon="shield" label="Host approval" /> : null}
           </View>
@@ -163,6 +204,8 @@ export default function EventDetails() {
           ) : null}
 
           {user ? <RsvpCard ev={ev} /> : null}
+          <KickbackCard ev={ev} hasTicket={!!myTicket} />
+          {myTicket || user?.role === "admin" || user?.id === ev.created_by ? <EventChatButton eventId={ev.id} /> : null}
 
           <Text style={styles.sectionTitle}>About</Text>
           <Text style={styles.description}>{ev.description}</Text>
@@ -200,6 +243,12 @@ export default function EventDetails() {
           ) : null}
           {(user?.role === "promoter" || user?.role === "admin") && new Date(ev.date) > new Date() ? <SpotlightCard eventId={ev.id} active={ev.spotlight} /> : null}
 
+          {tiers.length ? (
+            <>
+              <Text style={styles.sectionTitle}>Ticket type</Text>
+              <TierPicker tiers={tiers} value={selectedTier?.id} onChange={setTierId} />
+            </>
+          ) : null}
           <Text style={styles.sectionTitle}>{ev.plus_one_limit > 0 ? `Tickets (you + up to ${maxQty - 1})` : "Tickets (just you)"}</Text>
           <View style={styles.qtyRow}>
             <Pressable testID="qty-minus" onPress={() => setQty(Math.max(1, qty - 1))} style={styles.qtyBtn}>
@@ -211,7 +260,9 @@ export default function EventDetails() {
             </Pressable>
           </View>
 
-          <Text style={styles.sectionTitle}>Promoter code (optional)</Text>
+          {listUnit > 0 ? <DiscountCode eventId={ev.id} tierId={selectedTier?.id} qty={qty} password={pw || undefined} onChange={setPromo} /> : null}
+
+          <Text style={styles.sectionTitle}>Promoter or friend code (optional)</Text>
           <TextInput
             testID="promoter-code"
             value={code}
@@ -222,9 +273,11 @@ export default function EventDetails() {
             style={styles.input}
           />
           <PromoterBadge code={code} />
+          {!myTicket ? <UpdatesOptIn venue={ev.venue_name} value={hostUpdates} onChange={setHostUpdates} /> : null}
 
           <View style={styles.breakdown}>
-            <Row label="Tickets" value={`$${gross.toFixed(2)}`} />
+            <Row label={selectedTier ? `${qty} × ${selectedTier.name}` : "Tickets"} value={`$${(listUnit * qty).toFixed(2)}`} />
+            {promoOff > 0 ? <Row label={`Code ${promo?.promo_code}`} value={`−$${promoOff.toFixed(2)}`} /> : null}
             {ladiesOff > 0 ? <Row label="Ladies free spot" value={`−$${ladiesOff.toFixed(2)}`} /> : null}
             {discount > 0 ? <Row label={`${LEVEL_INFO[lvl].label} discount`} value={`−$${discount.toFixed(2)}`} /> : null}
             {dealOff > 0 ? <Row label={`Last-minute deal (${dealPct}%)`} value={`−$${dealOff.toFixed(2)}`} /> : null}
