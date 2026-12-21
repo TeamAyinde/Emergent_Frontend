@@ -48,7 +48,6 @@ export function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
 
 const styles = StyleSheet.create({
   card: {
-    maxWidth: "49%",
     flex: 1, borderRadius: radius.lg, overflow: "hidden",
     backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border,
   },

@@ -17,6 +17,7 @@ export default function AdminDashboard() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const [exportMsg, setExportMsg] = useState("");
+  const emailTest = useMutation({ mutationFn: () => api.adminEmailTest() });
   const isAdmin = user?.role === "admin";
 
   const { data: o } = useQuery({ queryKey: ["admin-overview"], queryFn: () => api.adminOverview(), enabled: isAdmin });
@@ -112,6 +113,18 @@ export default function AdminDashboard() {
             <FeatherIcon name="briefcase" size={18} color={colors.brandPrimary} />
             <Text style={[styles.rowTitle, { flex: 1 }]}>Listing claims · approve businesses</Text>
             <FeatherIcon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable testID="admin-email-test" onPress={() => emailTest.mutate()} style={styles.listRow}>
+            <FeatherIcon name="mail" size={18} color={colors.brandPrimary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{emailTest.isPending ? "Sending test email…" : "Send me a test email"}</Text>
+              {emailTest.data ? (
+                <Text style={{ color: emailTest.data.ok ? colors.success : colors.error, fontSize: 13, marginTop: 2 }} selectable>
+                  {emailTest.data.ok ? `Sent to ${emailTest.data.to} from ${emailTest.data.from} ✓ — check the inbox (and spam).`
+                    : `Email isn't working: ${emailTest.data.reason} (sending from: ${emailTest.data.from})`}
+                </Text>
+              ) : null}
+            </View>
           </Pressable>
           <Pressable testID="admin-cr-btn" onPress={() => router.push("/admin/concierge-requests")} style={styles.listRow}>
             <FeatherIcon name="bell" size={18} color={colors.brandPrimary} />

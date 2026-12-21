@@ -25,6 +25,7 @@ import { FeaturedCarousel } from "@/src/home/featured-carousel";
 import { IntroVideo } from "@/src/home/intro-video";
 import { LocationPicker } from "@/src/home/location-picker";
 import { QuickActions } from "@/src/home/quick-actions";
+import { BoothIcon, ConciergeIcon } from "@/src/home/section-icons";
 import { EventRail, PlaceRail } from "@/src/home/rails";
 import { useSaved } from "@/src/home/save-button";
 import { useRequireSignIn } from "@/src/sign-in-prompt";
@@ -129,11 +130,11 @@ export default function Home() {
     { key: "clubs", label: "Clubs", emoji: "💃🕺", onPress: () => openSection("clubs") },
     { key: "restaurants", label: "Restaurants", emoji: "🍽️", onPress: () => openSection("restaurants") },
     { key: "bars", label: "Bars & Lounges", emoji: "🍸", onPress: () => openSection("bars") },
-    { key: "tables", label: "Tables", emoji: "🍾", onPress: () => openSection("tables") },
+    { key: "tables", label: "Tables", node: <BoothIcon />, onPress: () => openSection("tables") },
     { key: "afterhours", label: "Afterhours", emoji: "🌙", onPress: () => openSection("afterhours") },
     { key: "security", label: "Private Security", emoji: "🛡️", onPress: () => router.push("/security") },
-    { key: "luxe", label: "Luxe", emoji: "✈️", onPress: () => openLuxe() },
-    { key: "concierge", label: "Concierge", emoji: "💬", onPress: () => router.push("/concierge-services") },
+    { key: "luxe", label: "Luxe", emoji: "🛩️", onPress: () => openLuxe() },
+    { key: "concierge", label: "Concierge", node: <ConciergeIcon />, onPress: () => router.push("/concierge-services") },
   ];
 
   const listHeader = (

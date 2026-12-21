@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
@@ -8,6 +8,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, TierEdit, TrackLink } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
+import { CopiedBanner, shareLink } from "@/src/share-link";
 import { LuxButton } from "@/src/ui";
 
 type Tab = "tickets" | "codes" | "links" | "comps" | "settings";
@@ -66,13 +67,13 @@ const parseLocal = (s: string): string | null | "bad" => {
 function TiersTab({ eventId }: { eventId: string }) {
   const qc = useQueryClient();
   const { data: saved } = useQuery({ queryKey: ["host-tiers", eventId], queryFn: () => api.hostTiers(eventId) });
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [edited, setRows] = useState<Row[] | null>(null);
   const [msg, setMsg] = useState("");
-  useEffect(() => {
-    if (!saved || rows) return;
-    setRows(saved.map((t) => ({ id: t.id, name: t.name, price: String(t.price), quantity: t.quantity != null ? String(t.quantity) : "",
-      ends: fmtLocal(t.ends_at), after_previous: t.after_previous, hidden: t.hidden })));
-  }, [saved, rows]);
+  // the form starts from what's saved; once the host types, their edits take over until the next save
+  const rows: Row[] | null = edited ?? (saved ? saved.map((t) => ({
+    id: t.id, name: t.name, price: String(t.price), quantity: t.quantity != null ? String(t.quantity) : "",
+    ends: fmtLocal(t.ends_at), after_previous: t.after_previous, hidden: t.hidden,
+  })) : null);
   const save = useMutation({
     mutationFn: async () => {
       const tiers: TierEdit[] = [];
@@ -100,7 +101,7 @@ function TiersTab({ eventId }: { eventId: string }) {
     <>
       <Text style={styles.help}>
         Sell early bird, general, VIP and at-the-door tickets. Turn on “Opens after the one above” and the next type goes on sale
-        by itself when the one above sells out or its sale ends. With no ticket types, the event's single price is used.
+        by itself when the one above sells out or its sale ends. With no ticket types, the event&apos;s single price is used.
       </Text>
       {saved?.length ? (
         <Text style={styles.muted}>Sold so far: {saved.map((t) => `${t.name} ${t.sold}${t.quantity != null ? `/${t.quantity}` : ""}${t.on_sale ? " (on sale)" : ""}`).join(" · ")}</Text>
@@ -216,7 +217,7 @@ function CodesTab({ eventId }: { eventId: string }) {
 
 // ---------------- Tracking links ----------------
 
-function shareLink(eventId: string, code: string) {
+function shareLink_(eventId: string, code: string) {
   return `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/invite/${eventId}?src=${code}`;
 }
 
@@ -231,13 +232,14 @@ function LinksTab({ eventId, title }: { eventId: string; title: string }) {
     onSuccess: () => { setLabel(""); qc.invalidateQueries({ queryKey: ["track-links", eventId] }); },
   });
   const del = useMutation({ mutationFn: (lid: string) => api.deleteTrackLink(eventId, lid), onSuccess: () => qc.invalidateQueries({ queryKey: ["track-links", eventId] }) });
+  const [copied, setCopied] = useState(false);
   const copy = async (l: TrackLink) => {
-    const url = shareLink(eventId, l.code);
-    try {
-      if (Platform.OS === "web") { await navigator.clipboard.writeText(url); setNote(`${l.label} link copied ✓`); }
-      else await Share.share(Platform.OS === "ios" ? { url, message: title } : { message: `${title} ${url}` });
-    } catch { setNote(url); }
+    setNote("");
+    const r = await shareLink(shareLink_(eventId, l.code), title);
+    if (r === "copied") setCopied(true);
+    if (r === "failed") setNote(shareLink_(eventId, l.code));
   };
+
   return (
     <>
       <Text style={styles.help}>Make one link per place you post (Instagram bio, TikTok, flyers, a DJ). See which one sells. Each link also has a QR code for flyers.</Text>
@@ -249,6 +251,7 @@ function LinksTab({ eventId, title }: { eventId: string; title: string }) {
         </Pressable>
       </View>
       {create.error ? <Text style={styles.err}>{create.error.message}</Text> : null}
+      <CopiedBanner show={copied} onHide={() => setCopied(false)} />
       {note ? <Text style={styles.ok} selectable>{note}</Text> : null}
       {(data ?? []).map((l) => (
         <View key={l.id} style={styles.card} testID={`link-${l.code}`}>
@@ -258,7 +261,7 @@ function LinksTab({ eventId, title }: { eventId: string; title: string }) {
           </View>
           <Text style={styles.muted}>{l.clicks} clicks · {l.orders} orders · {l.tickets} tickets</Text>
           <View style={styles.rowBetween}>
-            <Pressable onPress={() => copy(l)} style={styles.smallBtn}><Text style={styles.smallBtnText}>{Platform.OS === "web" ? "Copy link" : "Share link"}</Text></Pressable>
+            <Pressable onPress={() => copy(l)} style={styles.smallBtn}><Text style={styles.smallBtnText}>Share link</Text></Pressable>
             <Pressable onPress={() => setQr(l)} style={styles.smallBtn}><Text style={styles.smallBtnText}>QR code</Text></Pressable>
             <Pressable onPress={() => del.mutate(l.id)} hitSlop={8}><FeatherIcon name="trash-2" size={18} color={colors.muted} /></Pressable>
           </View>
@@ -269,7 +272,7 @@ function LinksTab({ eventId, title }: { eventId: string; title: string }) {
           <View style={styles.qrCard}>
             <Text style={styles.title}>{qr?.label}</Text>
             <View style={{ padding: 12, backgroundColor: "#fff", borderRadius: 12 }}>
-              {qr ? <QRCode value={shareLink(eventId, qr.code)} size={220} /> : null}
+              {qr ? <QRCode value={shareLink_(eventId, qr.code)} size={220} /> : null}
             </View>
             <Text style={styles.muted}>Screenshot this for your flyer. Scans count as clicks on “{qr?.label}”.</Text>
           </View>

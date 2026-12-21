@@ -47,7 +47,7 @@ export function AboutNocturne() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const men = DIGITAL_SALES_ALLOWED
-    ? "Your first 7 days for $1, then $14.99 a month for Bronze. Cancel anytime."
+    ? "Your first 7 days cost $1. After that, Bronze is $14.99 per month, charged automatically every month to the card you added, until you cancel."
     : "Full access to tables, guest lists, Luxe and concierge with a membership.";
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: insets.bottom + spacing["3xl"] }} testID="about-nocturne">
@@ -64,9 +64,13 @@ export function AboutNocturne() {
         </View>
 
         <Section title="Membership" items={[
-          { emoji: "💃", title: "Ladies: free", text: "Bronze membership is free forever for women. Free guest lists, ladies' nights and VIP entry. Bring your ID to the door." },
+          { emoji: "💃", title: "Ladies: free membership", text: "Women get Bronze membership free, with no card needed and no monthly charge. Free entry on ladies' free guest lists (your own spot) and access to all Bronze clubs, bars, restaurants and events (a few exclusive venues are Silver or Gold only). Bring your ID: the door checks it." },
+          { emoji: "🧾", title: "What ladies still pay for", text: "Optional extras you choose: tickets to paid events, table deposits and bottles, plus-ones on a ladies' list, Luxe services and concierge bookings. Silver and Gold are paid upgrades." },
           { emoji: "🕺", title: "Gentlemen", text: men },
-          { emoji: "⭐", title: "Silver & Gold", text: "Up to 20% off tickets, the most exclusive clubs, limos, yachts, jets and mansions, and lower concierge fees." },
+          ...(DIGITAL_SALES_ALLOWED ? [{ emoji: "🔁", title: "Renewal & cancelling", text: "Cancel anytime in Profile → Membership → Cancel subscription. Cancel before day 7 and you won't be charged the $14.99 (the $1 isn't refunded). Cancel later and you keep access until the end of the month you paid for; there are no refunds for part months." }] : []),
+          { emoji: "⭐", title: "Silver & Gold", text: DIGITAL_SALES_ALLOWED
+            ? "Silver $49/month and Gold $149/month: up to 20% off tickets, the most exclusive clubs, limos, yachts, jets and mansions, and lower concierge fees."
+            : "Up to 20% off tickets, the most exclusive clubs, limos, yachts, jets and mansions, and lower concierge fees." },
         ]} />
 
         <Section title="What you can do" items={[
@@ -81,7 +85,7 @@ export function AboutNocturne() {
         ]} />
 
         <Section title="Earn with Nocturne" items={[
-          { emoji: "💸", title: "Promoters", text: "Get paid for every guest you bring: per woman checked in, a share of tables and bottles, and ticket commission." },
+          { emoji: "💸", title: "Promoters", text: "At least $10 for every woman you bring who checks in, 10–20% of the tables and bottles your guests book, and about 6% of every ticket sold with your code. Paid to your bank." },
           { emoji: "🎁", title: "Kickback", text: "Have a ticket? Share your link and earn credit when friends buy through it." },
         ]} />
 
@@ -116,11 +120,11 @@ export function PromoterPitch() {
         <LuxButton testID="promoter-join" label="Become a promoter" onPress={() => router.push({ pathname: "/(auth)/sign-up", params: { role: "promoter" } })} />
 
         <Section title="How you make money" items={[
-          { emoji: "💃", title: "Per woman you bring", text: "$10–$20 for every woman checked in at the door through your link (the venue sets the amount)." },
-          { emoji: "🍾", title: "Tables & bottles", text: "10–20% of every table and bottle booking your guests make (set by each venue)." },
-          { emoji: "🎟️", title: "Tickets", text: "A commission on every ticket sold with your code." },
-          { emoji: "🏆", title: "Monthly bonus", text: "The promoter with the most guests each month wins a $100 bonus." },
-          { emoji: "🏦", title: "Paid to your bank", text: "Watch your earnings live and cash out to your bank account." },
+          { emoji: "💃", title: "Per woman you bring: $10+", text: "Every woman who gets her ticket or guest-list spot with your link or code and is checked in at the door earns you at least $10. Each venue sets its amount, usually $10–$20, shown on the venue's page." },
+          { emoji: "🍾", title: "Tables & bottles: 10–20%", text: "A share of every table and bottle booking your guests make: 10% by default, up to 20% where the venue sets a higher rate." },
+          { emoji: "🎟️", title: "Tickets: about 6%", text: "40% of Nocturne's 15% booking fee on every ticket sold with your code, about $6 on a $100 ticket." },
+          { emoji: "🏆", title: "Monthly bonus: $100", text: "The promoter who brings the most guests each month wins a $100 bonus." },
+          { emoji: "🏦", title: "Paid to your bank", text: "Earnings show live in the app. Automatic payouts to your bank every Monday (weekly or every 2 weeks, your choice), with a $2 transfer fee per payout. Refunded or cancelled bookings don't earn." },
         ]} />
 
         <Section title="How it works" items={[

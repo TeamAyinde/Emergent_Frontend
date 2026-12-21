@@ -28,9 +28,23 @@ const isAfterhours = (v: Venue) => /afterhours|after hours|after-hours/.test(tex
 const bookable = (v: Venue) => !!v.verified;
 
 type Filter = { key: string; label: string; test: (v: Venue) => boolean };
+type Group = { title: string; sub: string; test: (v: Venue) => boolean };
 type Section = {
   emoji: string; title: string; intro: string; base: (v: Venue) => boolean; filters: Filter[];
   cuisines?: boolean; events?: (e: EventItem) => boolean; eventsTitle?: string;
+  groups?: Group[]; // "All" view: places under a heading per type
+};
+
+const G = {
+  clubs: { title: "💃 Clubs", sub: "Nightclubs with DJs, dance floors and VIP tables", test: isClub },
+  lounges: { title: "🛋️ Lounges", sub: "Lounges and hookah lounges for a slower night", test: isLounge },
+  sports: { title: "🏈 Sports bars", sub: "Big screens, game nights and wings", test: isSports },
+  breweries: { title: "🍺 Breweries", sub: "Taprooms and craft beer", test: isBrewery },
+  wine: { title: "🍷 Wine bars", sub: "By the glass, small plates", test: isWine },
+  bars: { title: "🍸 Bars", sub: "Cocktail bars, rooftops, pubs and speakeasies", test: (v: Venue) => isBarCat(v) && !isClub(v) },
+  restaurants: { title: "🍽️ Restaurants", sub: "Dinner before the night starts", test: isRestaurant },
+  hotels: { title: "🏨 Hotels", sub: "Rooftops, pools and hotel bars", test: isHotel },
+  venues: { title: "🎉 Event venues", sub: "Halls, lofts and rooftops for private events", test: isEventVenue },
 };
 
 const SECTIONS: Record<string, Section> = {
@@ -46,6 +60,7 @@ const SECTIONS: Record<string, Section> = {
       { key: "lounges", label: "Lounges", test: isLounge },
     ],
     events: (e) => !e.tags.includes("Afterhours"), eventsTitle: "Upcoming parties",
+    groups: [G.clubs, G.lounges, G.sports, G.breweries, G.wine, G.bars, G.venues],
   },
   restaurants: {
     emoji: "🍽️", title: "Restaurants", intro: "From fine dining to late-night bites. Pick a cuisine.",
@@ -69,6 +84,7 @@ const SECTIONS: Record<string, Section> = {
       { key: "hookah", label: "Hookah", test: isHookah },
       { key: "brewery", label: "Breweries", test: isBrewery },
     ],
+    groups: [G.lounges, G.sports, G.breweries, G.wine, G.bars],
   },
   tables: {
     emoji: "🍾", title: "Book a table", intro: "Tables and bottle service at clubs, restaurants, venues and special events. Booked and paid in the app.",
@@ -80,6 +96,7 @@ const SECTIONS: Record<string, Section> = {
       { key: "venues", label: "Venues & hotels", test: (v) => isEventVenue(v) || isHotel(v) },
     ],
     events: (e) => e.has_tables, eventsTitle: "Parties & special events with tables",
+    groups: [G.clubs, G.lounges, G.bars, G.restaurants, G.hotels, G.venues],
   },
   afterhours: {
     emoji: "🌙", title: "Afterhours", intro: "Where the night keeps going: regular afterhours spots and afterhours parties.",
@@ -116,6 +133,31 @@ export default function SectionPage() {
   const list = base.filter((v) => f.test(v) && (!cuisine || v.cuisine === cuisine) && (!term || text(v).includes(term) || v.city.toLowerCase().includes(term)));
   const evs = sec.events ? (events ?? []).filter(sec.events).slice(0, 10) : [];
 
+  // "All" view with no search: a heading per type (restaurants: per cuisine), two places per row
+  const groups: Group[] | null = filter === "all" && !term && !cuisine
+    ? sec.cuisines
+      ? [...cuisines.map((c) => ({ title: c, sub: `${c} restaurants`, test: (v: Venue) => v.cuisine === c })),
+        { title: "More restaurants", sub: "", test: () => true }]
+      : sec.groups ?? null
+    : null;
+  type Row = { kind: "h"; title: string; sub: string; n: number } | { kind: "r"; a: Venue; b?: Venue };
+  const rows: Row[] = [];
+  const pairs = (vs: Venue[]) => { for (let i = 0; i < vs.length; i += 2) rows.push({ kind: "r", a: vs[i], b: vs[i + 1] }); };
+  if (groups) {
+    const left = new Set(list.map((v) => v.id));
+    for (const g of groups) {
+      const vs = list.filter((v) => left.has(v.id) && g.test(v));
+      if (!vs.length) continue;
+      vs.forEach((v) => left.delete(v.id));
+      rows.push({ kind: "h", title: g.title, sub: g.sub, n: vs.length });
+      pairs(vs);
+    }
+    const rest = list.filter((v) => left.has(v.id));
+    if (rest.length) { rows.push({ kind: "h", title: "More places", sub: "", n: rest.length }); pairs(rest); }
+  } else {
+    pairs(list);
+  }
+
   const header = (
     <View style={{ gap: spacing.md }}>
       <Text style={styles.intro}>{sec.intro}</Text>
@@ -147,7 +189,7 @@ export default function SectionPage() {
           {evs.map((e) => (
             <EventCard key={e.id} item={e} saved={savedIds.has(e.id)} onToggleSave={toggle} onPress={() => router.push(`/event/${e.id}`)} />
           ))}
-          <Text style={styles.h2}>Places</Text>
+          {!groups ? <Text style={styles.h2}>Places</Text> : null}
         </View>
       ) : null}
     </View>
@@ -164,13 +206,21 @@ export default function SectionPage() {
       </View>
       {isLoading ? <ActivityIndicator color={colors.brandPrimary} style={{ marginTop: spacing.xl }} /> : (
         <FlatList
-          data={list}
-          keyExtractor={(v) => v.id}
-          numColumns={2}
-          columnWrapperStyle={{ gap: spacing.md }}
+          data={rows}
+          keyExtractor={(r, i) => (r.kind === "h" ? `h-${r.title}` : `r-${r.a.id}-${i}`)}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["3xl"] }}
           ListHeaderComponent={header}
-          renderItem={({ item }) => <VenueCard v={item} onPress={() => router.push(`/venue/${item.id}`)} />}
+          renderItem={({ item }) => item.kind === "h" ? (
+            <View style={styles.groupHead} testID={`group-${item.title}`}>
+              <Text style={styles.h2}>{item.title} <Text style={styles.count}>{item.n}</Text></Text>
+              {item.sub ? <Text style={styles.groupSub}>{item.sub}</Text> : null}
+            </View>
+          ) : (
+            <View style={styles.pair}>
+              <VenueCard v={item.a} onPress={() => router.push(`/venue/${item.a.id}`)} />
+              {item.b ? <VenueCard v={item.b} onPress={() => router.push(`/venue/${item.b!.id}`)} /> : <View style={{ flex: 1 }} />}
+            </View>
+          )}
           ListEmptyComponent={
             <Text style={styles.empty}>
               {key === "tables" ? "No venues take table bookings here yet. When a business claims its page, its tables show up here."
@@ -198,5 +248,9 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
   chipText: { color: colors.onSurfaceSecondary, fontSize: 13, fontWeight: "700" },
   chipTextOn: { color: colors.onBrandPrimary },
+  groupHead: { marginTop: spacing.md, gap: 2, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: spacing.sm },
+  groupSub: { color: colors.muted, fontSize: 13 },
+  count: { color: colors.brandPrimary, fontSize: 15, fontWeight: "800" },
+  pair: { flexDirection: "row", gap: spacing.md },
   empty: { color: colors.muted, textAlign: "center", marginTop: spacing.xl, paddingHorizontal: spacing.lg },
 });

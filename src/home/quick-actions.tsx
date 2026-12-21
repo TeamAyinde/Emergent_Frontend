@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { colors, spacing } from "../theme";
 
-export type QuickAction = { key: string; label: string; icon?: string; emoji?: string; onPress: () => void };
+export type QuickAction = { key: string; label: string; icon?: string; emoji?: string; node?: ReactNode; onPress: () => void };
 
 /** One-tap shortcuts under the greeting. */
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
@@ -12,7 +13,7 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
       {actions.map((a) => (
         <Pressable key={a.key} testID={`quick-${a.key}`} onPress={a.onPress} style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
           <View style={styles.circle}>
-            {a.emoji ? (
+            {a.node ? a.node : a.emoji ? (
               <Text style={[styles.emoji, a.emoji.length > 3 && styles.emojiPair]}>{a.emoji}</Text>
             ) : (
               <FeatherIcon name={a.icon as any} size={22} color={colors.brandPrimary} />

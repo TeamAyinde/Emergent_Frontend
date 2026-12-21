@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, EventItem, EventTier, PricePreview } from "./api";
+import { CopiedBanner, shareLink } from "./share-link";
 import { colors, radius, spacing } from "./theme";
 import { LuxButton } from "./ui";
 
@@ -97,7 +98,7 @@ export function DiscountCode({ eventId, tierId, qty, password, onChange }: {
   };
   // a different ticket type changes the discounted price
   useEffect(() => {
-    if (applied) apply(applied.promo_code ?? code);
+    if (applied) void Promise.resolve().then(() => apply(applied.promo_code ?? code));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tierId]);
   return (
@@ -129,21 +130,16 @@ export function UpdatesOptIn({ venue, value, onChange }: { venue: string; value:
 export function KickbackCard({ ev, hasTicket }: { ev: EventItem; hasTicket: boolean }) {
   const { data } = useQuery({ queryKey: ["kickback", ev.id, hasTicket], queryFn: () => api.myKickback(ev.id), enabled: !!ev.kickback_pct });
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
   if (!ev.kickback_pct) return null;
   const link = data?.code ? `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/invite/${ev.id}?code=${encodeURIComponent(data.code)}` : "";
   const share = async () => {
     setNote("");
-    try {
-      if (Platform.OS === "web") {
-        await navigator.clipboard.writeText(link);
-        setNote("Link copied ✓");
-      } else {
-        await Share.share(Platform.OS === "ios" ? { url: link, message: `Come to ${ev.title}` } : { message: `Come to ${ev.title} ${link}` });
-      }
-    } catch {
-      setNote(link);
-    }
+    const r = await shareLink(link, ev.title, `Come to ${ev.title}`);
+    if (r === "copied") setCopied(true);
+    if (r === "failed") setNote(link);
   };
+
   return (
     <View style={[styles.card, { borderColor: colors.brandPrimary }]} testID="kickback-card">
       <View style={styles.row}>
@@ -154,7 +150,8 @@ export function KickbackCard({ ev, hasTicket }: { ev: EventItem; hasTicket: bool
         <>
           <Text style={styles.body}>Share your link. You get {ev.kickback_pct}% of every ticket your friends buy through it, as Nocturne credit.</Text>
           <Text style={styles.stat}>{data.tickets_sold} ticket{data.tickets_sold === 1 ? "" : "s"} sold · ${data.earned.toFixed(2)} earned</Text>
-          <LuxButton testID="kickback-share" variant="secondary" label={Platform.OS === "web" ? "Copy my link" : "Share my link"} onPress={share} />
+          <LuxButton testID="kickback-share" variant="secondary" label="Share my link" onPress={share} />
+          <CopiedBanner show={copied} onHide={() => setCopied(false)} />
           {note ? <Text style={styles.ok} selectable>{note}</Text> : null}
         </>
       ) : (

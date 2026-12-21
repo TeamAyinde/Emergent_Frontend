@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { useAuth } from "./auth-context";
 import { api, EventItem } from "./api";
+import { CopiedBanner, shareLink } from "./share-link";
 import { colors, radius, spacing } from "./theme";
 
 const OPTIONS = [
@@ -20,6 +21,7 @@ export function RsvpCard({ ev }: { ev: EventItem }) {
   const router = useRouter();
   const [emails, setEmails] = useState("");
   const [msg, setMsg] = useState("");
+  const [copied, setCopied] = useState(false);
   const { data } = useQuery({ queryKey: ["rsvps", ev.id], queryFn: () => api.rsvps(ev.id) });
   const rsvp = useMutation({
     mutationFn: (s: "going" | "maybe" | "no") => api.rsvp(ev.id, s),
@@ -27,19 +29,21 @@ export function RsvpCard({ ev }: { ev: EventItem }) {
   });
   const invite = useMutation({
     mutationFn: () => api.emailInvites(ev.id, emails.split(/[\s,;]+/).filter((e) => e.includes("@"))),
-    onSuccess: (r) => { setEmails(""); setMsg(`Invites sent to ${r.sent} friend${r.sent === 1 ? "" : "s"} ✉️`); },
+    onSuccess: (r) => {
+      setEmails("");
+      setMsg(`Invites sent to ${r.sent} friend${r.sent === 1 ? "" : "s"} ✉️` + (r.failed?.length ? ` · couldn't reach ${r.failed.join(", ")}` : ""));
+    },
     onError: (e: Error) => setMsg(e.message),
   });
   const { user } = useAuth();
   const myCode = user?.role === "promoter" ? user.referral_code : null; // promoters share with their code built in
   const link = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/invite/${ev.id}${myCode ? `?code=${encodeURIComponent(myCode)}` : ""}`;
   const share = async () => {
-    if (Platform.OS === "web") {
-      await navigator.clipboard?.writeText(link).catch(() => undefined);
-      setMsg("Invite link copied — paste it in WhatsApp, text or Instagram.");
-      return;
-    }
-    await Share.share({ message: `Join me at ${ev.title} · ${new Date(ev.date).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric" })} — ${link}` });
+    setMsg("");
+    const when = new Date(ev.date).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric" });
+    const r = await shareLink(link, ev.title, `Join me at ${ev.title} · ${when}`);
+    if (r === "copied") setCopied(true);
+    if (r === "failed") setMsg(`Couldn't share. Copy this link: ${link}`);
   };
 
   return (
@@ -76,7 +80,8 @@ export function RsvpCard({ ev }: { ev: EventItem }) {
           <FeatherIcon name="send" size={16} color={colors.onBrandPrimary} />
         </Pressable>
       </View>
-      {msg ? <Text style={[styles.sub, invite.isError && { color: colors.error }]} testID="invite-msg">{msg}</Text> : null}
+      <CopiedBanner show={copied} onHide={() => setCopied(false)} />
+      {msg ? <Text style={[styles.sub, invite.isError && { color: colors.error }]} testID="invite-msg" selectable>{msg}</Text> : null}
     </View>
   );
 }

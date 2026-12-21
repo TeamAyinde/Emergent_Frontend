@@ -381,6 +381,7 @@ export const api = {
     request<{ url: string }>("/connect/onboard", { method: "POST", body: JSON.stringify(body) }),
 
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
+  adminEmailTest: () => request<{ ok: boolean; to: string; from: string; reason?: string }>("/admin/email-test", { method: "POST" }),
   requestConcierge: (body: { service: ConciergeService; name: string; phone?: string; email?: string; city?: string; date?: string; guests?: number; details: string }) =>
     request<ConciergeRequest>("/concierge/requests", { method: "POST", body: JSON.stringify(body) }),
   adminConciergeRequests: (status?: "new" | "handled") => request<ConciergeRequest[]>(`/admin/concierge/requests${status ? `?status=${status}` : ""}`),
@@ -453,7 +454,7 @@ export const api = {
   rsvp: (eid: string, status: "going" | "maybe" | "no") =>
     request<RsvpSummary>(`/events/${eid}/rsvp`, { method: "POST", body: JSON.stringify({ status }) }),
   emailInvites: (eid: string, emails: string[], note?: string) =>
-    request<{ sent: number }>(`/events/${eid}/invite`, { method: "POST", body: JSON.stringify({ emails, note }) }),
+    request<{ sent: number; failed?: string[] }>(`/events/${eid}/invite`, { method: "POST", body: JSON.stringify({ emails, note }) }),
   securityRequests: () => request<SecurityRequest[]>("/security/requests"),
   requestSecurity: (body: { provider_id: string; date: string; location: string; guards: number; armed: boolean; hours: number; notes?: string }) =>
     request<SecurityRequest>("/security/requests", { method: "POST", body: JSON.stringify(body) }),

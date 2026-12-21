@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { FlyerPicker } from "./flyer-picker";
+import { CopiedBanner, shareLink } from "./share-link";
 import { colors, radius, spacing } from "./theme";
 
 /** Promoter event link as a QR code for flyers or the door (opens the share page with the code built in). */
@@ -11,19 +12,14 @@ export function LinkQrButton({ eventId, title, code }: { eventId: string; title:
   const [open, setOpen] = useState(false);
   const link = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/invite/${eventId}?code=${encodeURIComponent(code)}`;
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
   const share = async () => {
     setNote("");
-    try {
-      if (Platform.OS === "web") {
-        await navigator.clipboard.writeText(link);
-        setNote("Link copied ✓");
-        return;
-      }
-      await Share.share(Platform.OS === "ios" ? { url: link, message: title } : { message: `${title} ${link}` });
-    } catch {
-      setNote(Platform.OS === "web" ? "Couldn't copy — select the link above instead." : "Couldn't share — copy the link above instead.");
-    }
+    const r = await shareLink(link, title);
+    if (r === "copied") setCopied(true);
+    if (r === "failed") setNote("Couldn't share — copy the link above instead.");
   };
+
   return (
     <>
       <Pressable testID={`link-qr-${eventId}`} onPress={() => setOpen(true)} style={styles.btn} hitSlop={6}>
@@ -49,6 +45,7 @@ export function LinkQrButton({ eventId, title, code }: { eventId: string; title:
                 <Text style={[styles.actionText, { color: colors.onSurface }]}>Close</Text>
               </Pressable>
             </View>
+            <CopiedBanner show={copied} onHide={() => setCopied(false)} />
             {note ? <Text style={styles.muted} testID="link-qr-note">{note}</Text> : null}
           </Pressable>
         </Pressable>
