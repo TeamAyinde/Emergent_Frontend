@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, ListingClaim } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Admin: businesses asking to take over their listing. Call the number on the listing to confirm, then approve. */
@@ -26,19 +26,13 @@ export default function AdminClaims() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="claims-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Listing claims</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <AdminHeader title={"Listing claims"} subtitle="businesses asking to run their page" backTestID="claims-back" onBack={() => router.back()} />
       {isLoading ? <ActivityIndicator color={colors.brandPrimary} style={{ marginTop: spacing.xl }} /> : (
         <FlatList
           data={data ?? []}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["2xl"] }}
-          ListHeaderComponent={<Text style={styles.muted}>Call the business on the listing's own number to confirm the person works there before approving.</Text>}
+          ListHeaderComponent={<Text style={styles.muted}>Call the business on the listing&apos;s own number to confirm the person works there before approving.</Text>}
           ListEmptyComponent={<Text style={[styles.muted, { textAlign: "center", marginTop: spacing.xl }]}>No claims waiting.</Text>}
           renderItem={({ item }) => <ClaimRow c={item} busy={decide.isPending} onDecide={(d) => decide.mutate({ id: item.id, d })} onOpen={() => router.push(`/venue/${item.venue_id}`)} />}
         />

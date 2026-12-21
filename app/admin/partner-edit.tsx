@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, DINING_KINDS, PARTNER_LABELS, PartnerInput } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
@@ -148,13 +148,7 @@ export default function PartnerEdit() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="partner-edit-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{id ? "Edit partner" : "New partner"}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <AdminHeader title={id ? "Edit partner" : "New partner"} subtitle="photos, price and level" backTestID="partner-edit-back" onBack={() => router.back()} />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"

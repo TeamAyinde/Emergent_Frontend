@@ -18,7 +18,7 @@ import type { Partner } from "@/src/api";
 
 const CONCIERGE_SERVICE: Record<string, string> = {
   black_car: "transport", limo: "transport", jet: "transport", helicopter: "transport", yacht: "transport", exotic_car: "transport",
-  chef: "private_chef", security: "security", mansion: "event",
+  chef: "private_chef", security: "security", mansion: "event", fine_dining: "reservations",
 };
 
 /** An imported Luxe business that doesn't take bookings in the app yet: details, call, or let the concierge arrange it. */

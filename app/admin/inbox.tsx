@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
 import { LEVEL_INFO, Level } from "@/src/levels";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 export default function ConciergeInbox() {
@@ -18,13 +18,7 @@ export default function ConciergeInbox() {
   });
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="inbox-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.title}>Concierge inbox</Text>
-        <View style={{ width: 44 }} />
-      </View>
+      <AdminHeader title={"Concierge inbox"} subtitle="chats with members" backTestID="inbox-back" onBack={() => router.back()} />
       {isLoading ? (
         <ActivityIndicator color={colors.brandPrimary} style={{ marginTop: spacing["2xl"] }} />
       ) : (

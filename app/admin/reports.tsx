@@ -3,9 +3,9 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Admin: problem reports from members, newest first. */
@@ -22,13 +22,7 @@ export default function AdminReports() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="reports-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.title}>Problem reports</Text>
-        <View style={{ width: 44 }} />
-      </View>
+      <AdminHeader title={"Problem reports"} subtitle="problems guests reported" backTestID="reports-back" onBack={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} />
       <View style={styles.tabs}>
         {(["open", "resolved"] as const).map((s) => (
           <Pressable key={s} testID={`reports-tab-${s}`} onPress={() => setStatus(s)} style={[styles.tab, status === s && styles.tabOn]}>

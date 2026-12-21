@@ -3,10 +3,10 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Admin: requests from the Concierge services page (visitors and members). Members' requests also open their chat. */
@@ -25,13 +25,7 @@ export default function ConciergeRequests() {
   });
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="cr-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Concierge requests</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <AdminHeader title={"Concierge requests"} subtitle="security, chefs, reservations and more" backTestID="cr-back" onBack={() => router.back()} />
       <View style={styles.tabs}>
         {(["new", "handled"] as const).map((s) => (
           <Pressable key={s} onPress={() => setStatus(s)} style={[styles.chip, status === s && styles.chipOn]} testID={`cr-tab-${s}`}>

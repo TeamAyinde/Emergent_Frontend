@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
@@ -30,13 +30,7 @@ export default function ImportListings() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="import-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Add business listings</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <AdminHeader title={"Add business listings"} subtitle="paste a list from Excel or Google Sheets" backTestID="import-back" onBack={() => router.back()} />
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["2xl"] }}>
         <View style={styles.seg}>
@@ -50,7 +44,7 @@ export default function ImportListings() {
         {luxe ? (
           <Text style={styles.body} testID="import-luxe-help">
             Luxe services go to the Luxe tab: black cars, limousines and party buses, exotic car rentals, mansions and villas, yacht charters,
-            private jets, helicopters, private chefs and security. Columns: Name, Category, City (required), plus Address, State, Country,
+            private jets, helicopters, private chefs, security, and Fine Cuisine (category Fine Dining, Bakery, Desserts or Patisserie). Columns: Name, Category, City (required), plus Address, State, Country,
             Phone, Email, Website, Image, Description. They show as “Price on request” with Call and Ask concierge until you add prices in
             Admin → Partners.
           </Text>

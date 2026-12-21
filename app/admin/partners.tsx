@@ -7,6 +7,7 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, PARTNER_LABELS } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 export default function AdminPartners() {
@@ -30,15 +31,13 @@ export default function AdminPartners() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="partners-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Luxe partners</Text>
-        <Pressable testID="partners-add" onPress={() => router.push("/admin/partner-edit")} style={styles.iconBtn}>
+      <AdminHeader title={"Luxe partners"} subtitle="jets, yachts, cars, chefs and fine dining" backTestID="partners-back" onBack={() => router.back()}
+        right={
+          <Pressable testID="partners-add" onPress={() => router.push("/admin/partner-edit")} style={styles.iconBtn}>
           <FeatherIcon name="plus" size={20} color={colors.brandPrimary} />
         </Pressable>
-      </View>
+        }
+      />
 
       {isLoading ? (
         <ActivityIndicator color={colors.brandPrimary} style={{ marginTop: spacing["2xl"] }} />

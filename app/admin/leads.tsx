@@ -3,10 +3,10 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, LeadRow } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 const PERIODS = [7, 30, 90];
@@ -28,13 +28,7 @@ export default function AdminLeads() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="leads-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Leads sent to businesses</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <AdminHeader title={"Leads sent to businesses"} subtitle="calls and visits we sent each business" backTestID="leads-back" onBack={() => router.back()} />
       <View style={styles.filters}>
         {PERIODS.map((d) => (
           <Pressable key={d} testID={`leads-days-${d}`} onPress={() => setDays(d)} style={[styles.chip, days === d && styles.chipOn]}>

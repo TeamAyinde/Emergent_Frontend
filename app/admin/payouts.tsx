@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "@/src/api";
+import { AdminHeader } from "@/src/admin-header";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Admin: what Nocturne owes venues and promoters, and mark payouts as sent. */
@@ -28,13 +28,7 @@ export default function Payouts() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <Pressable testID="payouts-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} style={styles.iconBtn}>
-          <FeatherIcon name="chevron-left" size={20} color={colors.onSurface} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Payouts</Text>
-        <View style={{ width: 44 }} />
-      </View>
+      <AdminHeader title={"Payouts"} subtitle="what we owe venues and promoters" backTestID="payouts-back" onBack={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} />
       {error ? (
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           <Text style={styles.warn} testID="payouts-error">{error.message}</Text>
