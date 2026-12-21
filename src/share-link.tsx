@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Platform, Share, StyleSheet, Text, View } from "react-native";
+import { Platform, Share, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 
 import { colors, radius, spacing } from "./theme";
 

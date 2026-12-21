@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "./api";

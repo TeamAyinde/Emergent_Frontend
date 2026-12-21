@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { colors, radius, spacing } from "../theme";

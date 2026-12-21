@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   cardTitle: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.6 },
   tagline: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15, marginBottom: spacing.md },
-  price: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -2, lineHeight: 58 },
+  price: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -1.2, lineHeight: 58 },
   per: { color: colors.muted, fontFamily: fonts.medium, fontSize: 18, letterSpacing: 0 },
   line: { color: colors.onSurfaceSecondary, fontFamily: fonts.medium, fontSize: 15 },
   current: { color: colors.onSurface, fontSize: 10, fontWeight: "800", letterSpacing: 1, backgroundColor: colors.surfaceTertiary, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, overflow: "hidden" },

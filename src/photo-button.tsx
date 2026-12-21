@@ -1,6 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { tokenStore } from "./api";

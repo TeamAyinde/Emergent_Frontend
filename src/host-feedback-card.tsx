@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api } from "./api";

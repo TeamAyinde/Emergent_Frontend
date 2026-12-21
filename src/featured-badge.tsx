@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { colors, radius, spacing } from "./theme";

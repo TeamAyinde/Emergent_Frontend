@@ -3,7 +3,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface, overflow: "hidden" },
   content: { flex: 1, justifyContent: "space-between", paddingHorizontal: spacing.xl },
   wordmark: { width: 190, height: 30 },
-  headline: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 62, lineHeight: 62, letterSpacing: -3 },
+  headline: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 62, lineHeight: 62, letterSpacing: -1.2 },
   word: { color: colors.brandPrimary, minHeight: 62 },
   primary: { height: 56, borderRadius: 999, backgroundColor: colors.onSurface, alignItems: "center", justifyContent: "center" },
   primaryText: { color: "#0B0B0D", fontFamily: fonts.bold, fontSize: 17 },

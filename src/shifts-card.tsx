@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Platform, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/src/text";
 
 import { api } from "./api";
 import { colors, radius, spacing } from "./theme";

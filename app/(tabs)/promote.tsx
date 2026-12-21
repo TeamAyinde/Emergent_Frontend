@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import QRCode from "react-native-qrcode-svg";
 import { useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.lg, gap: spacing.xl },
   kicker: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2 },
   earnCard: { gap: spacing.sm, padding: spacing.xl, borderRadius: 22, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.brandPrimary },
-  earn: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 56, letterSpacing: -2.5, lineHeight: 62 },
+  earn: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 56, letterSpacing: -1.2, lineHeight: 62 },
   statsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   stat: { flex: 1, padding: spacing.md, borderRadius: 14, backgroundColor: colors.surface, gap: 2 },
   statValue: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6 },

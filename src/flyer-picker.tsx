@@ -1,6 +1,7 @@
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { colors, radius, spacing } from "./theme";

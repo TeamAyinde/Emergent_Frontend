@@ -2,14 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { AboutNocturne } from "@/src/landing";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -23,6 +17,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { LuxButton } from "@/src/ui";
 import { Level, LEVEL_INFO } from "@/src/levels";
 import { InviteRow } from "@/src/invite-row";
+import { FadeIn, IconTile, PressScale, SectionHead, type Tint } from "@/src/motion";
+import type { ComponentProps } from "react";
 
 const TIER_LABELS: Record<string, string> = {
   free_girl: "LADIES FREE",
@@ -91,16 +87,16 @@ function MyProfile() {
 
   const upcoming = (tickets ?? []).filter((t) => !t.checked_in && t.status !== "cancelled" && t.status !== "refunded" && new Date(t.event_date) > new Date()).length;
   const go = (path: string) => () => router.push(path as never);
-  const tiles: { emoji: string; title: string; sub: string; path: string; testID: string; show?: boolean }[] = [
-    { emoji: "🎁", title: "Rewards wallet", sub: "free entries & birthday perks", path: "/wallet", testID: "wallet-btn" },
-    { emoji: "🍽️", title: "Dining & pickups", sub: "dinners and pastry orders", path: "/my-dinners", testID: "my-dinners-btn" },
-    { emoji: "💝", title: "Gifts", sub: "gift Silver or Gold, redeem a code", path: "/gifts", testID: "gifts-btn" },
-    { emoji: "🛎️", title: "Concierge", sub: "jets, villas, tables — just ask", path: "/concierge", testID: "concierge-btn" },
-    { emoji: "🔔", title: "Notifications", sub: "alerts and emails you get", path: "/email-settings", testID: "email-prefs-btn" },
-    { emoji: "📷", title: "Door duty", sub: duty?.venues.length ? `scan at ${duty.venues.join(", ")}` : "", path: "/door", testID: "door-duty-btn", show: !!duty?.venues.length },
-    { emoji: "📅", title: "Host Studio", sub: "your events and venues", path: "/host", testID: "host-studio-btn", show: user?.role === "venue_owner" || user?.role === "admin" },
-    { emoji: "🏦", title: "Bank payouts", sub: "send earnings to your bank", path: "/payout-settings", testID: "bank-payouts-btn", show: isStaff && user?.role !== "admin" },
-    { emoji: "📊", title: "Admin", sub: "run Nocturne", path: "/admin", testID: "admin-dashboard-btn", show: user?.role === "admin" },
+  const tiles: { icon: ComponentProps<typeof IconTile>["icon"]; tint: Tint; title: string; sub: string; path: string; testID: string; show?: boolean }[] = [
+    { icon: "gift", tint: "rose", title: "Rewards wallet", sub: "free entries & birthday perks", path: "/wallet", testID: "wallet-btn" },
+    { icon: "coffee", tint: "gold", title: "Dining & pickups", sub: "dinners and pastry orders", path: "/my-dinners", testID: "my-dinners-btn" },
+    { icon: "heart", tint: "coral", title: "Gifts", sub: "gift Silver or Gold, redeem a code", path: "/gifts", testID: "gifts-btn" },
+    { icon: "message-circle", tint: "violet", title: "Concierge", sub: "jets, villas, tables — just ask", path: "/concierge", testID: "concierge-btn" },
+    { icon: "bell", tint: "sky", title: "Notifications", sub: "alerts and emails you get", path: "/email-settings", testID: "email-prefs-btn" },
+    { icon: "maximize", tint: "mint", title: "Door duty", sub: duty?.venues.length ? `scan at ${duty.venues.join(", ")}` : "", path: "/door", testID: "door-duty-btn", show: !!duty?.venues.length },
+    { icon: "calendar", tint: "gold", title: "Host Studio", sub: "your events and venues", path: "/host", testID: "host-studio-btn", show: user?.role === "venue_owner" || user?.role === "admin" },
+    { icon: "briefcase", tint: "mint", title: "Bank payouts", sub: "send earnings to your bank", path: "/payout-settings", testID: "bank-payouts-btn", show: isStaff && user?.role !== "admin" },
+    { icon: "bar-chart-2", tint: "sky", title: "Admin", sub: "run Nocturne", path: "/admin", testID: "admin-dashboard-btn", show: user?.role === "admin" },
   ];
 
   return (
@@ -127,7 +123,7 @@ function MyProfile() {
             {user?.bio ? <Text style={styles.bio} numberOfLines={3}>{user.bio}</Text> : null}
             {user?.ladies ? <Text style={styles.email}>Ladies&apos; access on</Text> : null}
           </View>
-          <View style={styles.statsRow}>
+          <FadeIn index={1} style={styles.statsRow}>
             <Pressable testID="rewards-btn" onPress={go("/rewards")} style={styles.stat}>
               <Text style={styles.statValue} testID="profile-points">{(user?.points ?? 0).toLocaleString("en-US")}</Text>
               <Text style={styles.statLabel}>points</Text>
@@ -140,11 +136,11 @@ function MyProfile() {
               <Text style={styles.statValue}>{(user?.credit_balance ?? 0) > 0 ? `$${user!.credit_balance.toFixed(0)}` : "🎟️"}</Text>
               <Text style={styles.statLabel}>{(user?.credit_balance ?? 0) > 0 ? "credit" : "perks"}</Text>
             </Pressable>
-          </View>
+          </FadeIn>
         </View>
 
         {/* Membership card */}
-        <Pressable testID="profile-level-badge" onPress={go("/membership")}>
+        <FadeIn index={2}><PressScale testID="profile-level-badge" onPress={go("/membership")}>
           <LinearGradient colors={[LEVEL_INFO[lvl].color + "55", colors.surfaceSecondary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[styles.levelCard, { borderColor: LEVEL_INFO[lvl].color }]}>
             <Text style={[styles.kicker, { color: LEVEL_INFO[lvl].color }]}>
@@ -164,16 +160,16 @@ function MyProfile() {
               </Pressable>
             ) : null}
           </LinearGradient>
-        </Pressable>
+        </PressScale></FadeIn>
 
         {isStaff ? (
-          <View style={styles.wallet}>
+          <FadeIn index={3}><View style={styles.wallet}>
             <Text style={styles.kicker}>WALLET BALANCE</Text>
             <Text style={styles.walletValue} testID="wallet-balance">${(user?.wallet_balance ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
             <Text style={styles.statLabel}>{canWithdraw ? "$2 fee per withdrawal" : "Earn over $2 to withdraw"}</Text>
             <LuxButton testID="withdraw-btn" label="Withdraw" onPress={onWithdraw} disabled={!canWithdraw} style={{ marginTop: spacing.md }} />
             {msg ? <Text testID="withdraw-msg" style={{ color: msg.ok ? colors.success : colors.error, fontSize: 13, marginTop: spacing.sm }}>{msg.text}</Text> : null}
-          </View>
+          </View></FadeIn>
         ) : null}
 
         <InviteRow />
@@ -185,7 +181,7 @@ function MyProfile() {
             const done = item.checked_in || item.status === "cancelled" || item.status === "refunded";
             const d = new Date(item.event_date);
             return (
-              <Pressable key={item.id} testID={`ticket-row-${item.id}`} onPress={go(`/ticket/${item.id}`)} style={styles.ticket}>
+              <FadeIn key={item.id}><PressScale testID={`ticket-row-${item.id}`} onPress={go(`/ticket/${item.id}`)} style={styles.ticket}>
                 <View style={[styles.dateBox, done && { opacity: 0.5 }]}>
                   <Text style={styles.dateMon}>{d.toLocaleDateString("en", { month: "short" }).toUpperCase()}</Text>
                   <Text style={styles.dateDay}>{d.getDate()}</Text>
@@ -197,7 +193,7 @@ function MyProfile() {
                 <Text style={[styles.pill, done ? styles.pillMuted : styles.pillLive]}>
                   {item.status === "cancelled" || item.status === "refunded" ? "CANCELLED" : item.checked_in ? "USED" : "LIVE"}
                 </Text>
-              </Pressable>
+              </PressScale></FadeIn>
             );
           })}
         </Section>
@@ -270,14 +266,8 @@ function MyProfile() {
         {/* Shortcuts */}
         <Section title="more" sub="everything else in your account">
           <View style={styles.grid}>
-            {tiles.filter((t) => t.show !== false).map((t) => (
-              <Pressable key={t.testID} testID={t.testID} onPress={go(t.path)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
-                <Text style={{ fontSize: 26 }}>{t.emoji}</Text>
-                <View style={{ gap: 2 }}>
-                  <Text style={styles.tileTitle} numberOfLines={1}>{t.title}</Text>
-                  {t.sub ? <Text style={styles.tileSub} numberOfLines={2}>{t.sub}</Text> : null}
-                </View>
-              </Pressable>
+            {tiles.filter((t) => t.show !== false).map((t, i) => (
+              <IconTile key={t.testID} testID={t.testID} icon={t.icon} tint={t.tint} title={t.title} sub={t.sub} onPress={go(t.path)} index={i % 4} />
             ))}
           </View>
         </Section>
@@ -310,10 +300,7 @@ function MyProfile() {
 function Section({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: spacing.md }}>
-      <View>
-        <Text style={styles.h2}>{title}</Text>
-        <Text style={styles.sub}>{sub}</Text>
-      </View>
+      <SectionHead title={title} sub={sub} />
       {children}
     </View>
   );
@@ -342,7 +329,7 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 42 },
   ghostPill: { flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: spacing.lg, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   ghostText: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 14 },
-  name: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 40, letterSpacing: -1.8, lineHeight: 44 },
+  name: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 40, letterSpacing: -0.9, lineHeight: 44 },
   email: { color: colors.muted, fontFamily: fonts.medium, fontSize: 14 },
   bio: { color: colors.onSurfaceSecondary, fontSize: 14, lineHeight: 20, marginTop: 4 },
   statsRow: { flexDirection: "row", gap: spacing.sm },
@@ -351,12 +338,12 @@ const styles = StyleSheet.create({
   statLabel: { color: colors.muted, fontFamily: fonts.medium, fontSize: 13 },
   kicker: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2 },
   levelCard: { borderRadius: 22, padding: spacing.xl, borderWidth: 1, gap: spacing.xs },
-  levelName: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 48, letterSpacing: -2, lineHeight: 52 },
+  levelName: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 48, letterSpacing: -1.2, lineHeight: 52 },
   giftLine: { color: colors.onSurfaceSecondary, fontSize: 13 },
   whitePill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.onSurface, height: 42, paddingHorizontal: spacing.lg, borderRadius: 999, marginTop: spacing.md },
   whiteText: { color: "#0B0B0D", fontFamily: fonts.bold, fontSize: 14 },
   wallet: { backgroundColor: colors.surfaceSecondary, borderRadius: 22, padding: spacing.xl, borderWidth: 1, borderColor: colors.brandPrimary },
-  walletValue: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 48, letterSpacing: -2, lineHeight: 54, marginTop: 4 },
+  walletValue: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 48, letterSpacing: -1.2, lineHeight: 54, marginTop: 4 },
   h2: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 28, letterSpacing: -0.8, lineHeight: 32 },
   sub: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
   ticket: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },

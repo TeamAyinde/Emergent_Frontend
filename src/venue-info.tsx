@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, Venue, VenueTapKind } from "./api";

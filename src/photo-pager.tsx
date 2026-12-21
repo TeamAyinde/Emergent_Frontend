@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, View } from "react-native";
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 
 import { colors, radius, spacing } from "./theme";
 import { useContentWidth } from "./layout";

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -28,6 +29,6 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 2 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  title: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 40, letterSpacing: -1.8, lineHeight: 44 },
+  title: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 40, letterSpacing: -0.9, lineHeight: 44 },
   sub: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
 });

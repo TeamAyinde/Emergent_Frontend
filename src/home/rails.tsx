@@ -1,9 +1,11 @@
 import { Image } from "expo-image";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { EventItem } from "../api";
 import { colors, fonts, spacing } from "../theme";
+import { PressScale } from "@/src/motion";
 import { SaveButton } from "./save-button";
 
 /** Posh-style rail heading: big lowercase title, a short line under it, "all →" on the right. */
@@ -52,7 +54,7 @@ export function EventRail({ title, subtitle, testID, events, savedIds, onToggleS
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.poster}>
+          <PressScale testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.poster}>
             <View style={styles.posterImg}>
               <Image source={item.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
               <View style={styles.eSave}>
@@ -62,7 +64,7 @@ export function EventRail({ title, subtitle, testID, events, savedIds, onToggleS
             <Text style={styles.pTitle} numberOfLines={1}>{item.title}</Text>
             <Text style={styles.pMeta} numberOfLines={1}>{priceAt(item.price, item.venue_name)}</Text>
             <Text style={styles.pMeta} numberOfLines={1}>{whenLabel(item.date)}</Text>
-          </Pressable>
+          </PressScale>
         )}
       />
     </View>
@@ -86,14 +88,14 @@ export function PlaceRail({ title, subtitle, testID, places, onOpen, onSeeAll }:
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.place}>
+          <PressScale testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.place}>
             <View style={styles.placeImg}>
               <Image source={item.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             </View>
             <Text style={styles.pTitle} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.pLabel} numberOfLines={1}>{item.label}</Text>
             <Text style={styles.pMeta} numberOfLines={1}>{item.sub}</Text>
-          </Pressable>
+          </PressScale>
         )}
       />
     </View>

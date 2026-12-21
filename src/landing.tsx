@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DIGITAL_SALES_ALLOWED } from "./store-rules";
@@ -236,11 +237,11 @@ export function PromoterPitch({ onBecome, busy, error }: { onBecome?: () => void
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   heroTall: { height: 520, justifyContent: "flex-end" },
-  display: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 54, lineHeight: 54, letterSpacing: -2.6 },
+  display: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 54, lineHeight: 54, letterSpacing: -1.2 },
   leadBig: { color: colors.onSurfaceSecondary, fontFamily: fonts.medium, fontSize: 19, lineHeight: 25 },
   quote: { color: colors.brandPrimary, fontFamily: fonts.semi, fontSize: 18, lineHeight: 24 },
   kicker: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2 },
-  big: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 34, lineHeight: 37, letterSpacing: -1.4 },
+  big: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 34, lineHeight: 37, letterSpacing: -0.9 },
   small: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   white: { height: 56, borderRadius: 999, backgroundColor: colors.onSurface, alignItems: "center", justifyContent: "center" },
   whiteText: { color: "#0B0B0D", fontFamily: fonts.bold, fontSize: 17 },
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
   tileImg: { height: 170, borderRadius: 12, overflow: "hidden", justifyContent: "flex-end", padding: spacing.md },
   tileTitle: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.4 },
   priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  priceBig: { color: colors.brandPrimary, fontFamily: fonts.semi, fontSize: 72, letterSpacing: -3, lineHeight: 76 },
+  priceBig: { color: colors.brandPrimary, fontFamily: fonts.semi, fontSize: 72, letterSpacing: -1.2, lineHeight: 76 },
   priceSub: { color: colors.onSurfaceSecondary, fontFamily: fonts.medium, fontSize: 17, lineHeight: 23 },
   stat: { flexDirection: "row", gap: spacing.md, alignItems: "center", paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   statN: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 26, width: 96, letterSpacing: -0.8 },
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   hero: { height: 380, justifyContent: "flex-end" },
   heroText: { padding: spacing.lg, gap: spacing.sm },
   eyebrow: { color: colors.brandPrimary, fontSize: 12, fontWeight: "800", letterSpacing: 2 },
-  h1: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 40, lineHeight: 42, letterSpacing: -1.6 },
+  h1: { color: colors.onSurface, fontFamily: fonts.black, fontSize: 40, lineHeight: 42, letterSpacing: -0.9 },
   lead: { color: colors.onSurfaceSecondary, fontSize: 15, lineHeight: 22 },
   body: { padding: spacing.lg, gap: spacing["3xl"] },
   ctaBox: { gap: spacing.sm },

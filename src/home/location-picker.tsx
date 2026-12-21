@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -74,7 +75,7 @@ export function LocationPicker({ city, options, onChange, onSearchElsewhere, hea
 }
 
 const styles = StyleSheet.create({
-  hl: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 44, lineHeight: 48, letterSpacing: -1.8 },
+  hl: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 44, lineHeight: 48, letterSpacing: -0.9 },
   hlCity: { color: colors.brandPrimary },
   pill: {
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44,

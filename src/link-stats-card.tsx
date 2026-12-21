@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 
 import { api } from "./api";
 import { LinkQrButton } from "./link-qr";

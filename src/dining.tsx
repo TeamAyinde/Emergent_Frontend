@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/src/text";
 
 import { api, Dinner, MenuItem } from "./api";
 import { startCheckout } from "./payments";
 import { colors, radius, spacing } from "./theme";
+import { GlowCard, IconBadge } from "./motion";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const nextDays = (n: number) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
@@ -205,8 +207,8 @@ export function GradeChecksCard() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["grade-checks"] }),
   });
   return (
-    <View style={s.card} testID="grade-checks">
-      <Text style={s.title}>Restaurant grade checks</Text>
+    <GlowCard tint="mint" style={{ gap: spacing.sm }}><View testID="grade-checks" style={{ gap: spacing.sm }}>
+      <View style={s.headRow}><IconBadge icon="award" tint="mint" /><Text style={[s.title, { flex: 1 }]}>Restaurant grade checks</Text></View>
       <Text style={s.muted}>Confirm each posted health grade against the city&apos;s inspection record before it shows on the Restaurants board.</Text>
       {data && !data.length ? <Text style={s.muted}>Nothing waiting ✓</Text> : null}
       {data?.map((v) => (
@@ -223,7 +225,7 @@ export function GradeChecksCard() {
           </View>
         </View>
       ))}
-    </View>
+    </View></GlowCard>
   );
 }
 
@@ -243,8 +245,8 @@ export function AdminPickupsCard() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-pickups"] }),
   });
   return (
-    <View style={s.card} testID="admin-pickups">
-      <Text style={s.title}>Pastry pickups</Text>
+    <GlowCard tint="rose" index={1}><View testID="admin-pickups" style={{ gap: spacing.sm }}>
+      <View style={s.headRow}><IconBadge icon="shopping-bag" tint="rose" /><Text style={[s.title, { flex: 1 }]}>Pastry pickups</Text></View>
       <Text style={s.muted}>Hand a bakery or patisserie to its owner&apos;s business account so they run their own pickups and menu.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
         {shops?.map((p) => (
@@ -273,7 +275,7 @@ export function AdminPickupsCard() {
           ) : null}
         </View>
       ))}
-    </View>
+    </View></GlowCard>
   );
 }
 
@@ -368,6 +370,7 @@ export { label12, niceDay };
 
 export const s = StyleSheet.create({
   section: { color: colors.onSurface, fontSize: 18, fontWeight: "800", marginTop: spacing.md },
+  headRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   card: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
   title: { color: colors.onSurface, fontSize: 17, fontWeight: "800" },
   text: { color: colors.onSurface, fontSize: 14 },

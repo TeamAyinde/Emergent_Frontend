@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import QRCode from "react-native-qrcode-svg";
 import FeatherIcon from "@react-native-vector-icons/feather";
 

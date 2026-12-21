@@ -6,15 +6,15 @@ export type ColorScheme = "light" | "dark";
 
 const dark = {
   // Surfaces
-  surface: "#09090B",
+  surface: "#08070C",
   onSurface: "#FAFAFA",
-  surfaceSecondary: "#18181B",
+  surfaceSecondary: "#141219",
   onSurfaceSecondary: "#E4E4E7",
-  surfaceTertiary: "#27272A",
+  surfaceTertiary: "#221F2A",
   onSurfaceTertiary: "#D4D4D8",
   surfaceInverse: "#FFFFFF",
   onSurfaceInverse: "#000000",
-  muted: "#A1A1AA",
+  muted: "#A6A3B3",
 
   // Brand (amber/gold)
   brand: "#F5B041",
@@ -39,9 +39,9 @@ const dark = {
   onInfo: "#FAFAFA",
 
   // Lines
-  border: "#27272A",
-  borderStrong: "#3F3F46",
-  divider: "#27272A",
+  border: "#26232F",
+  borderStrong: "#3A3646",
+  divider: "#221F2A",
 };
 
 export type ThemeColors = typeof dark;
@@ -83,11 +83,11 @@ export const radius = {
 } as const;
 
 export const typography = {
-  display: "Fraunces_600SemiBold",
-  displayBold: "Fraunces_700Bold",
-  text: "Geist_400Regular",
-  textMedium: "Geist_500Medium",
-  textBold: "Geist_700Bold",
+  display: "PlusJakartaSans_700Bold",
+  displayBold: "PlusJakartaSans_800ExtraBold",
+  text: "PlusJakartaSans_400Regular",
+  textMedium: "PlusJakartaSans_500Medium",
+  textBold: "PlusJakartaSans_700Bold",
 } as const;
 
 export function makeStyles<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(
@@ -102,9 +102,10 @@ export function makeStyles<T extends Record<string, ViewStyle | TextStyle | Imag
 /** Display type (big editorial headlines, poster titles). Loaded in the root layout; falls back to the system font
  *  until it arrives, so nothing waits on it. */
 export const fonts = {
-  black: "InterTight_900Black",
-  heavy: "InterTight_800ExtraBold",
-  bold: "InterTight_700Bold",
-  semi: "InterTight_600SemiBold",
-  medium: "InterTight_500Medium",
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semi: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  heavy: "PlusJakartaSans_800ExtraBold",
+  black: "PlusJakartaSans_800ExtraBold",
 };

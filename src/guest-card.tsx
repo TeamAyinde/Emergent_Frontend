@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, GuestHit } from "./api";

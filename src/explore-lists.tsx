@@ -3,11 +3,13 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { api, Article, DINING_KINDS, Partner, PARTNER_LABELS } from "./api";
 import { colors, radius, spacing } from "./theme";
+import { FadeIn, PressScale } from "@/src/motion";
 import { LevelBadge } from "./levels";
 
 const CATS = ["all", "fine_dining", "hotel", "black_car", "limo", "exotic_car", "mansion", "yacht", "jet", "helicopter", "chef", "security"];
@@ -74,7 +76,7 @@ export function LuxeList({ initialCat }: { initialCat?: string } = {}) {
 
 function PartnerCard({ p, onPress }: { p: Partner; onPress: () => void }) {
   return (
-    <Pressable testID={`partner-${p.id}`} onPress={onPress} style={styles.pCard}>
+    <FadeIn><PressScale testID={`partner-${p.id}`} onPress={onPress} style={styles.pCard}>
       <Image source={p.image_url} style={StyleSheet.absoluteFill} contentFit="cover" />
       <LinearGradient
         colors={["transparent", "rgba(9,9,11,0.95)"]}
@@ -95,7 +97,7 @@ function PartnerCard({ p, onPress }: { p: Partner; onPress: () => void }) {
           <Text style={styles.pPrice} numberOfLines={1}>{p.listing || !p.base_price ? "Price on request" : `members $${p.base_price}/${p.price_unit}`}</Text>
         </View>
       </View>
-    </Pressable>
+    </PressScale></FadeIn>
   );
 }
 
@@ -116,7 +118,7 @@ export function JournalList() {
 
 function ArticleCard({ a, onPress }: { a: Article; onPress: () => void }) {
   return (
-    <Pressable testID={`article-${a.id}`} onPress={onPress} style={styles.aCard}>
+    <FadeIn><PressScale testID={`article-${a.id}`} onPress={onPress} style={styles.aCard}>
       <Image source={a.cover_image} style={styles.aImg} contentFit="cover" />
       <View style={styles.aBody}>
         <Text style={styles.aCat}>{a.category.toUpperCase()}</Text>
@@ -127,7 +129,7 @@ function ArticleCard({ a, onPress }: { a: Article; onPress: () => void }) {
           <FeatherIcon name="arrow-right" size={14} color={colors.brandPrimary} />
         </View>
       </View>
-    </Pressable>
+    </PressScale></FadeIn>
   );
 }
 

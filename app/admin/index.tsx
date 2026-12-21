@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -9,6 +10,7 @@ import { api, PARTNER_LABELS } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { AdminPickupsCard, GradeChecksCard } from "@/src/dining";
+import { FadeIn, GlowCard, IconTile, SectionHead } from "@/src/motion";
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -75,7 +77,7 @@ export default function AdminDashboard() {
 
         {!o ? <ActivityIndicator color={colors.brandPrimary} /> : (
           <View style={[styles.pad, { gap: spacing.md }]}>
-            <View style={styles.revCard} testID="admin-revenue">
+            <GlowCard tint="gold"><View testID="admin-revenue" style={{ gap: spacing.xs }}>
               <Text style={styles.kicker}>PLATFORM REVENUE</Text>
               <Text style={styles.big}>{money(o.revenue_total)}</Text>
               <RevRow label="Ticket fees (after promoters)" v={r!.ticket_fees} />
@@ -83,25 +85,25 @@ export default function AdminDashboard() {
               <RevRow label="Luxe concierge fees" v={r!.partner_fees} />
               <RevRow label="Withdrawal fees" v={r!.withdrawal_fees} />
               <RevRow label="Membership MRR (est.)" v={r!.membership_mrr_estimate} />
-            </View>
-            <View style={styles.statsRow}>
+            </View></GlowCard>
+            <FadeIn index={1} style={styles.statsRow}>
               <Stat label="members" value={`${o.members_total}`} testID="admin-members" />
               <Stat label="opted in" value={`${o.members_opted_in}`} testID="admin-optedin" />
               <Stat label="pending" value={`${o.pending_partner_requests}`} testID="admin-pending" hot={o.pending_partner_requests > 0} />
-            </View>
-            <View style={styles.statsRow}>
+            </FadeIn>
+            <FadeIn index={2} style={styles.statsRow}>
               <Stat label="bronze" value={`${o.members_by_level.bronze}`} testID="admin-bronze" color="#CD7F32" />
               <Stat label="silver" value={`${o.members_by_level.silver}`} testID="admin-silver" color="#C9CDD3" />
               <Stat label="gold" value={`${o.members_by_level.gold}`} testID="admin-gold" color={colors.brandPrimary} />
-            </View>
+            </FadeIn>
           </View>
         )}
 
         <Group title="needs you" sub="answer these first">
-          <Tile emoji="🛎️" title="Concierge inbox" sub="member chats" onPress={go("/admin/inbox")} testID="admin-inbox-btn" />
-          <Tile emoji="💬" title="Concierge requests" sub="security, chefs, reservations" onPress={go("/admin/concierge-requests")} testID="admin-cr-btn" />
-          <Tile emoji="🏢" title="Listing claims" sub="approve businesses" onPress={go("/admin/claims")} testID="admin-claims-btn" />
-          <Tile emoji="🚩" title="Problem reports" sub="from guests" onPress={go("/admin/reports")} testID="admin-reports-btn" />
+          <IconTile icon="message-circle" tint="gold" index={1} title="Concierge inbox" sub="member chats" onPress={go("/admin/inbox")} testID="admin-inbox-btn" />
+          <IconTile icon="shield" tint="violet" index={2} title="Requests" sub="concierge: security, chefs, tables" onPress={go("/admin/concierge-requests")} testID="admin-cr-btn" />
+          <IconTile icon="check-circle" tint="mint" index={3} title="Listing claims" sub="approve businesses" onPress={go("/admin/claims")} testID="admin-claims-btn" />
+          <IconTile icon="flag" tint="coral" index={0} title="Problem reports" sub="from guests" onPress={go("/admin/reports")} testID="admin-reports-btn" />
         </Group>
         <View style={[styles.pad, { gap: spacing.md }]}>
           <GradeChecksCard />
@@ -109,16 +111,16 @@ export default function AdminDashboard() {
         </View>
 
         <Group title="listings & growth" sub="get every business on Nocturne">
-          <Tile emoji="📥" title="Add listings" sub="venues & Luxe from a list" onPress={go("/admin/import-listings")} testID="admin-import-btn" />
-          <Tile emoji="📞" title="Leads" sub="calls we sent each business" onPress={go("/admin/leads")} testID="admin-leads-btn" />
-          <Tile emoji="✈️" title="Luxe partners" sub="add, edit, set prices" onPress={go("/admin/partners")} testID="admin-partners-btn" />
-          <Tile emoji="📅" title="All events" sub="Host Studio" onPress={go("/host")} testID="admin-host-btn" />
+          <IconTile icon="download" tint="sky" index={1} title="Add listings" sub="venues & Luxe from a list" onPress={go("/admin/import-listings")} testID="admin-import-btn" />
+          <IconTile icon="phone-call" tint="rose" index={2} title="Leads" sub="calls we sent each business" onPress={go("/admin/leads")} testID="admin-leads-btn" />
+          <IconTile icon="send" tint="violet" index={3} title="Luxe partners" sub="add, edit, set prices" onPress={go("/admin/partners")} testID="admin-partners-btn" />
+          <IconTile icon="calendar" tint="gold" index={0} title="All events" sub="Host Studio" onPress={go("/host")} testID="admin-host-btn" />
         </Group>
 
         <Group title="money" sub="payouts and member data">
-          <Tile emoji="💳" title="Payouts" sub="venues & promoters" onPress={go("/admin/payouts")} testID="admin-payouts-btn" />
-          <Tile emoji="📤" title="Export members" sub={exportMsg || "opted-in list as CSV"} onPress={onExport} testID="export-members-btn" />
-          <Tile emoji="✉️" title={emailTest.isPending ? "Sending…" : "Test email"} sub="check email is working" onPress={() => emailTest.mutate()} testID="admin-email-test" />
+          <IconTile icon="credit-card" tint="mint" index={1} title="Payouts" sub="venues & promoters" onPress={go("/admin/payouts")} testID="admin-payouts-btn" />
+          <IconTile icon="upload" tint="sky" index={2} title="Export members" sub={exportMsg || "opted-in list as CSV"} onPress={onExport} testID="export-members-btn" />
+          <IconTile icon="mail" tint="rose" index={3} title={emailTest.isPending ? "Sending…" : "Test email"} sub="check email is working" onPress={() => emailTest.mutate()} testID="admin-email-test" />
         </Group>
         {emailTest.data ? (
           <Text style={[styles.pad, { color: emailTest.data.ok ? colors.success : colors.error, fontSize: 13 }]} selectable testID="email-test-result">
@@ -130,10 +132,7 @@ export default function AdminDashboard() {
 
         <View style={[styles.pad, { gap: spacing.md }]}>
           <View style={styles.headRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.h2}>journal</Text>
-              <Text style={styles.sub}>stories on Home</Text>
-            </View>
+            <View style={{ flex: 1 }}><SectionHead title="journal" sub="stories on Home" /></View>
             <Pressable testID="new-article-btn" onPress={go("/admin/compose")} style={styles.white}>
               <FeatherIcon name="edit-3" size={14} color="#0B0B0D" />
               <Text style={styles.whiteText}>New issue</Text>
@@ -152,11 +151,10 @@ export default function AdminDashboard() {
         </View>
 
         <View style={[styles.pad, { gap: spacing.md }]}>
-          <Text style={styles.h2}>luxe bookings</Text>
-          <Text style={[styles.sub, { marginTop: -spacing.sm }]}>requests from members</Text>
+          <SectionHead title="luxe bookings" sub="requests from members" />
           {(bookings ?? []).length === 0 ? <Text style={styles.muted}>No requests yet.</Text> : null}
           {(bookings ?? []).map((b) => (
-            <View key={b.id} style={styles.bookingCard} testID={`admin-booking-${b.id}`}>
+            <FadeIn key={b.id}><View style={styles.bookingCard} testID={`admin-booking-${b.id}`}>
               <View style={styles.headRow}>
                 <Text style={[styles.rowTitle, { flex: 1 }]}>{b.partner_name}</Text>
                 {b.status !== "requested" ? (
@@ -178,7 +176,7 @@ export default function AdminDashboard() {
                   </Pressable>
                 </View>
               ) : null}
-            </View>
+            </View></FadeIn>
           ))}
         </View>
       </ScrollView>
@@ -191,26 +189,12 @@ const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigi
 function Group({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={styles.pad}>
-        <Text style={styles.h2}>{title}</Text>
-        <Text style={styles.sub}>{sub}</Text>
-      </View>
+      <View style={styles.pad}><SectionHead title={title} sub={sub} /></View>
       <View style={[styles.pad, styles.grid]}>{children}</View>
     </View>
   );
 }
 
-function Tile({ emoji, title, sub, onPress, testID }: { emoji: string; title: string; sub: string; onPress: () => void; testID: string }) {
-  return (
-    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
-      <Text style={styles.tileEmoji}>{emoji}</Text>
-      <View style={{ gap: 2 }}>
-        <Text style={styles.tileTitle} numberOfLines={1}>{title}</Text>
-        <Text style={styles.tileSub} numberOfLines={2}>{sub}</Text>
-      </View>
-    </Pressable>
-  );
-}
 
 function RevRow({ label, v }: { label: string; v: number }) {
   return (
@@ -234,12 +218,12 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   pad: { paddingHorizontal: spacing.lg },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center", marginBottom: spacing.lg },
-  display: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -2.4, lineHeight: 56 },
+  display: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -1.2, lineHeight: 56 },
   h2: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 28, letterSpacing: -0.8, lineHeight: 32 },
   sub: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
   kicker: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2 },
   revCard: { backgroundColor: colors.surfaceSecondary, borderRadius: 22, padding: spacing.xl, borderWidth: 1, borderColor: colors.brandPrimary, gap: spacing.xs },
-  big: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -2.2, lineHeight: 58, marginBottom: spacing.sm },
+  big: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -1.2, lineHeight: 58, marginBottom: spacing.sm },
   revRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
   revLabel: { color: colors.muted, fontSize: 14 },
   revValue: { color: colors.onSurface, fontSize: 14, fontWeight: "700" },

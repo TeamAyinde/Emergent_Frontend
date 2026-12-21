@@ -1,8 +1,10 @@
 import React from "react";
-import { Platform, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Platform, Pressable, StyleSheet, View, ViewStyle } from "react-native";
+import { Text } from "@/src/text";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { colors, radius, spacing } from "./theme";
+import { PressScale } from "./motion";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -43,7 +45,7 @@ export function LuxButton({
 
   if (variant === "primary") {
     return (
-      <Pressable
+      <PressScale
         testID={testID}
         onPress={onPress}
         disabled={disabled || loading}
@@ -58,7 +60,7 @@ export function LuxButton({
           <Text style={styles.label}>{loading ? "…" : label}</Text>
           {icon ? <View style={{ marginLeft: 8 }}>{icon}</View> : null}
         </LinearGradient>
-      </Pressable>
+      </PressScale>
     );
   }
 
@@ -70,7 +72,7 @@ export function LuxButton({
         : colors.surfaceTertiary;
   const borderColor = variant === "ghost" ? colors.borderStrong : "transparent";
   return (
-    <Pressable
+    <PressScale
       testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
@@ -82,7 +84,7 @@ export function LuxButton({
       ]}
     >
       {content}
-    </Pressable>
+    </PressScale>
   );
 }
 

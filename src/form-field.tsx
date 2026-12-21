@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, TextInputProps, View } from "react-native";
+import { StyleSheet, TextInputProps, View } from "react-native";
+import { Text, TextInput } from "@/src/text";
 
 import { colors, radius, spacing } from "./theme";
 

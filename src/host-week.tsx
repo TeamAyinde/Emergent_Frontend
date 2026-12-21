@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Text, TextInput } from "@/src/text";
 
 import { api } from "./api";
 import { useHostVenueList, VenueSearch } from "./host-venues";

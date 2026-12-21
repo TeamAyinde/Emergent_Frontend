@@ -1,17 +1,19 @@
 import { Image } from "expo-image";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/src/text";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import type { Venue } from "./api";
 import { FeaturedBadge } from "./featured-badge";
 import { LevelBadge } from "./levels";
 import { colors, radius, spacing } from "./theme";
+import { FadeIn, PressScale } from "@/src/motion";
 import { ratingLabel } from "./venue-groups";
 
 /** Venue tile used in section pages (2 per row). */
 export function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
   return (
-    <Pressable testID={`venue-${v.id}`} onPress={onPress} style={styles.card}>
+    <FadeIn><PressScale testID={`venue-${v.id}`} onPress={onPress} style={styles.card}>
       <Image source={v.image_url} style={styles.cardImg} contentFit="cover" />
       <LevelBadge level={v.min_level} floating />
       {v.plan_badge ? (
@@ -42,7 +44,7 @@ export function VenueCard({ v, onPress }: { v: Venue; onPress: () => void }) {
           {v.city} · {v.price_range}
         </Text>
       </View>
-    </Pressable>
+    </PressScale></FadeIn>
   );
 }
 
