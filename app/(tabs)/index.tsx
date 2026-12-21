@@ -32,7 +32,9 @@ import { storage } from "@/src/utils/storage";
 import { inGroup, ratingLabel, VENUE_GROUPS } from "@/src/venue-groups";
 
 const CITY_KEY = "home_city";
-const CATEGORIES = ["All", "Saved", "Following", "Tonight", "This Week", "Tables", "Afterhours", "Afterparties", "Bars & Lounges", "Ladies Free Guest List", "Special Events", "Private Security", "VIP", "DJ", "Open Bar"];
+// Second header = what's on now (changes by the day/week, set by venues and hosts). Permanent places and services
+// (clubs, restaurants, bars, tables, afterhours, security, Luxe, concierge) are the main header above it.
+const CATEGORIES = ["All", "Saved", "Following", "Tonight", "This Week", "Happy Hours", "Ladies Free Guest List", "Open Bar", "DJ", "Afterparties", "Special Events", "VIP"];
 
 function matches(e: EventItem, c: string) {
   const hours = (new Date(e.date).getTime() - Date.now()) / 3600000;
@@ -71,6 +73,7 @@ export default function Home() {
   const { data: allVenues } = useQuery({ queryKey: ["venues", "", ""], queryFn: () => api.listVenues() });
   const { data: eateries } = useQuery({ queryKey: ["partners", "fine_dining", "", ""], queryFn: () => api.listPartners("fine_dining") });
   const { data: following } = useQuery({ queryKey: ["my-following"], queryFn: api.myFollowing, enabled: !!user });
+  const { data: articles } = useQuery({ queryKey: ["journal"], queryFn: () => api.listArticles() });
   const { data: unread } = useQuery({ queryKey: ["concierge-unread"], queryFn: () => api.conciergeUnread(), refetchInterval: 15000, enabled: !!user });
 
   // every city with parties or A-grade restaurants, busiest first
@@ -110,20 +113,27 @@ export default function Home() {
     sub: `★ ${p.rating.toFixed(1)} · ${p.city}${p.country ? `, ${p.country}` : ""}`,
   }));
 
+  const journalPlaces = (articles ?? []).slice(0, 10).map((a) => ({
+    id: a.id, name: a.title, image_url: a.cover_image, label: a.category.toUpperCase(), sub: a.summary,
+  }));
+
   const openEvent = (e: EventItem) => router.push(`/event/${e.id}`);
-  const openExplore = (params: { section?: string; tab?: string; group?: string }) =>
-    router.push({ pathname: "/(tabs)/venues", params: { ...params, t: String(Date.now()) } });
+  const openSection = (key: string) => router.push(`/section/${key}`);
+  const openLuxe = (cat?: string) => router.push({ pathname: "/(tabs)/venues", params: { ...(cat ? { cat } : {}), t: String(Date.now()) } });
   const changeCity = (c: string) => {
     setCity(c);
     storage.setItem(CITY_KEY, c);
   };
+  // Main header: permanent places and services, each opens its own page
   const actions = [
-    { key: "search", label: "Search", icon: "search", onPress: () => router.push("/search") },
-    { key: "clubs", label: "Clubs", icon: "music", onPress: () => openExplore({ group: "clubs" }) },
-    { key: "restaurants", label: "Restaurants", icon: "coffee", onPress: () => openExplore({ section: "restaurants" }) },
-    { key: "luxe", label: "Luxe", icon: "star", onPress: () => openExplore({ tab: "luxe" }) },
-    { key: "tables", label: "Tables", icon: "grid", onPress: () => setCategory("Tables") },
-    { key: "concierge", label: "Concierge", icon: "message-circle", onPress: () => (user ? router.push("/concierge") : requireSignIn("/concierge")) },
+    { key: "clubs", label: "Clubs", emoji: "💃🕺", onPress: () => openSection("clubs") },
+    { key: "restaurants", label: "Restaurants", emoji: "🍽️", onPress: () => openSection("restaurants") },
+    { key: "bars", label: "Bars & Lounges", emoji: "🍸", onPress: () => openSection("bars") },
+    { key: "tables", label: "Tables", emoji: "🍾", onPress: () => openSection("tables") },
+    { key: "afterhours", label: "Afterhours", emoji: "🌙", onPress: () => openSection("afterhours") },
+    { key: "security", label: "Private Security", emoji: "🛡️", onPress: () => router.push("/security") },
+    { key: "luxe", label: "Luxe", emoji: "✈️", onPress: () => openLuxe() },
+    { key: "concierge", label: "Concierge", emoji: "💬", onPress: () => router.push("/concierge-services") },
   ];
 
   const listHeader = (
@@ -141,7 +151,7 @@ export default function Home() {
             <Pressable
               key={c}
               testID={`chip-${c}`}
-              onPress={() => (c === "Private Security" ? router.push("/security") : setCategory(c))}
+              onPress={() => (c === "Happy Hours" ? router.push("/happy-hours") : setCategory(c))}
               style={[styles.chip, selected && styles.chipSelected]}
             >
               <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{c}</Text>
@@ -160,12 +170,14 @@ export default function Home() {
             onOpen={openEvent} onSeeAll={() => setCategory("This Week")} />
           {venueRails.map((g) => (
             <PlaceRail key={g.key} title={g.title} testID={`rail-${g.key}`} places={g.places}
-              onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openExplore({ group: g.key })} />
+              onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openSection(g.key)} />
           ))}
           <PlaceRail title="A-grade restaurants" testID="rail-restaurants" places={restaurantPlaces}
-            onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openExplore({ section: "restaurants" })} />
+            onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openSection("restaurants")} />
           <PlaceRail title="Luxe eateries" testID="rail-luxe" places={eateryPlaces}
-            onOpen={(p) => (user ? router.push(`/partner/${p.id}`) : requireSignIn(`/partner/${p.id}`))} onSeeAll={() => openExplore({ tab: "luxe" })} />
+            onOpen={(p) => (user ? router.push(`/partner/${p.id}`) : requireSignIn(`/partner/${p.id}`))} onSeeAll={() => openLuxe("fine_dining")} />
+          <PlaceRail title="Journal" testID="rail-journal" places={journalPlaces}
+            onOpen={(p) => router.push(`/journal/${p.id}`)} />
           {filtered.length ? <Text style={styles.sectionTitle}>All parties{activeCity ? ` in ${activeCity}` : ""}</Text> : null}
         </>
       ) : null}

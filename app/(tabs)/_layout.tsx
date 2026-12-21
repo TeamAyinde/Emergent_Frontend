@@ -2,9 +2,11 @@ import { Tabs } from "expo-router";
 import FeatherIcon from "@react-native-vector-icons/feather";
 import { Platform } from "react-native";
 
+import { useAuth } from "@/src/auth-context";
 import { colors } from "@/src/theme";
 
 export default function TabsLayout() {
+  const { user } = useAuth();
   return (
     <Tabs
       screenOptions={{
@@ -38,15 +40,16 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="venues"
         options={{
-          title: "Explore",
-          tabBarIcon: ({ color, size }) => <FeatherIcon name="compass" color={color} size={size} />,
+          title: "Luxe",
+          tabBarIcon: ({ color, size }) => <FeatherIcon name="star" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
-          tabBarIcon: ({ color, size }) => <FeatherIcon name="user" color={color} size={size} />,
+          // signed out this tab is the "about Nocturne" page with Create account
+          title: user ? "Profile" : "Join",
+          tabBarIcon: ({ color, size }) => <FeatherIcon name={user ? "user" : "user-plus"} color={color} size={size} />,
         }}
       />
     </Tabs>

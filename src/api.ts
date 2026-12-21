@@ -154,6 +154,15 @@ export type EventItem = {
   locked?: boolean; // private and you haven't entered the password
 };
 
+export type ConciergeService = "personal" | "reservations" | "private_chef" | "security" | "transport" | "event" | "other";
+export type ConciergeRequest = {
+  id: string; service: ConciergeService; service_label: string; name: string; phone: string | null; email: string | null; city: string | null;
+  date: string | null; guests: number | null; details: string; user_id: string | null; status: "new" | "handled"; created_at: string;
+};
+export type HappyHour = {
+  id: string; venue_id: string; venue_name: string; venue_image: string | null; city: string; category: string; title: string;
+  details: string | null; days: number[]; start: string; end: string; from_listing: boolean;
+};
 export type EventTier = {
   id: string; name: string; price: number; on_sale: boolean; note: string; left: number | null; ends_at: string | null;
 };
@@ -372,6 +381,20 @@ export const api = {
     request<{ url: string }>("/connect/onboard", { method: "POST", body: JSON.stringify(body) }),
 
   listEvents: () => request<EventItem[]>("/events?upcoming=true"),
+  requestConcierge: (body: { service: ConciergeService; name: string; phone?: string; email?: string; city?: string; date?: string; guests?: number; details: string }) =>
+    request<ConciergeRequest>("/concierge/requests", { method: "POST", body: JSON.stringify(body) }),
+  adminConciergeRequests: (status?: "new" | "handled") => request<ConciergeRequest[]>(`/admin/concierge/requests${status ? `?status=${status}` : ""}`),
+  markConciergeHandled: (id: string) => request<ConciergeRequest>(`/admin/concierge/requests/${id}/handled`, { method: "PUT" }),
+  happyHours: (day?: number, city?: string) => {
+    const p = new URLSearchParams();
+    if (day !== undefined) p.set("day", String(day));
+    if (city) p.set("city", city);
+    return request<HappyHour[]>(`/happy-hours${p.toString() ? `?${p}` : ""}`);
+  },
+  venueHappyHours: (venueId: string) => request<HappyHour[]>(`/venues/${venueId}/happy-hours`),
+  addHappyHour: (venueId: string, body: { title: string; details?: string; days: number[]; start: string; end: string }) =>
+    request<HappyHour>(`/venues/${venueId}/happy-hours`, { method: "POST", body: JSON.stringify(body) }),
+  deleteHappyHour: (venueId: string, id: string) => request<void>(`/venues/${venueId}/happy-hours/${id}`, { method: "DELETE" }),
   getEvent: (id: string, pw?: string) => request<EventItem>(`/events/${id}${pw ? `?pw=${encodeURIComponent(pw)}` : ""}`),
   // ---- selling tools (ticket types, codes, kickback, links, private, comps, export, blasts, chat) ----
   eventPrice: (id: string, body: { tier_id?: string; promo_code?: string; quantity: number; password?: string }) =>
@@ -908,7 +931,7 @@ export const PARTNER_LABELS: Record<string, string> = {
   helicopter: "Helicopters",
   exotic_car: "Exotic Cars",
   chef: "Private Chefs",
-  security: "Security",
+  security: "VIP Security",
   fine_dining: "Fine Cuisine & Luxe Eateries",
 };
 export const DINING_KINDS: Record<string, string> = {

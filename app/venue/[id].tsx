@@ -23,6 +23,7 @@ import { ProviderReviews } from "@/src/provider-reviews";
 import { ReviewHighlight } from "@/src/review-highlight";
 import { VenueUpdates } from "@/src/venue-updates";
 import { VenueInfoBlock } from "@/src/venue-info";
+import { VenueHappyHours } from "@/src/happy-hours";
 import { api } from "@/src/api";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
@@ -139,6 +140,7 @@ export default function VenueDetails() {
           <Text style={styles.sectionTitle}>About the venue</Text>
           <Text style={styles.description}>{v.description}</Text>
           <VenueInfoBlock v={v} />
+          <VenueHappyHours venueId={v.id} />
           {v.category === "Private Security" ? (
             <LuxButton testID="venue-security-quote" label="Request a security quote" onPress={() => router.push(`/security?provider=${v.id}`)} />
           ) : null}

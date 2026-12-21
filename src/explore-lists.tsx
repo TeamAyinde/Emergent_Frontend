@@ -12,9 +12,9 @@ import { LevelBadge } from "./levels";
 
 const CATS = ["all", "fine_dining", "hotel", "black_car", "limo", "exotic_car", "mansion", "yacht", "jet", "helicopter", "chef", "security"];
 
-export function LuxeList() {
+export function LuxeList({ initialCat }: { initialCat?: string } = {}) {
   const router = useRouter();
-  const [cat, setCat] = useState("all");
+  const [cat, setCat] = useState(initialCat && CATS.includes(initialCat) ? initialCat : "all");
   const [kind, setKind] = useState("");
   const [where, setWhere] = useState("");
   const dining = cat === "fine_dining";

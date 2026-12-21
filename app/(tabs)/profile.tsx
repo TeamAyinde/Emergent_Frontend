@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
+import { AboutNocturne } from "@/src/landing";
 import {
   FlatList,
   Pressable,
@@ -31,7 +32,13 @@ const TIER_LABELS: Record<string, string> = {
   corporate: "CORPORATE",
 };
 
+/** Signed out: the Nocturne landing page (what the app is, membership, how to join). */
 export default function Profile() {
+  const { user } = useAuth();
+  return user ? <MyProfile /> : <AboutNocturne />;
+}
+
+function MyProfile() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, signOut, refresh } = useAuth();

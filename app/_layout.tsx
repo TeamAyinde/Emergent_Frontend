@@ -51,7 +51,7 @@ try {
 } catch {}
 
 // Visitors can look around these without an account; everything else asks them to sign in first
-const BROWSABLE = ["search", "event", "venue"];
+const BROWSABLE = ["search", "event", "venue", "concierge-services", "section", "security", "journal", "happy-hours"];
 let hadUser = false; // after a sign-out we don't remember the last screen for the next account
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -65,7 +65,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inAuth = segments[0] === "(auth)";
     const first = segments[0] as string | undefined;
     const second = (segments as string[])[1];
-    const browsable = !first || (first === "(tabs)" && (!second || second === "venues")) || BROWSABLE.includes(first);
+    const browsable = !first || (first === "(tabs)" && (!second || ["venues", "promote", "profile"].includes(second))) || BROWSABLE.includes(first);
     if (!user && !inAuth && !browsable) {
       // returnTo: deep link opened while signed out (e.g. feedback email), restored after sign-in
       if (!hadUser && pathname && pathname !== "/" && !pathname.startsWith("/payment-result")) returnTo.path = pathname;

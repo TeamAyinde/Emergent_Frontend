@@ -18,10 +18,17 @@ import { LinkStatsCard } from "@/src/link-stats-card";
 import { PayoutsCard } from "@/src/payouts-card";
 import { TallyCard } from "@/src/tally-card";
 import { useAuth } from "@/src/auth-context";
+import { PromoterPitch } from "@/src/landing";
 import { colors, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
+/** Signed out: what promoters do and every way they earn. */
 export default function Promote() {
+  const { user } = useAuth();
+  return user ? <PromoterStudio /> : <PromoterPitch />;
+}
+
+function PromoterStudio() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const isPromoter = user?.role === "promoter" || user?.role === "venue_owner" || user?.role === "admin";

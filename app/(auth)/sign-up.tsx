@@ -42,7 +42,7 @@ export default function SignUp() {
   const params = useLocalSearchParams<{ email?: string; role?: string }>();
   const asBusiness = params.role === "venue_owner"; // e.g. "Claim this page" on a business listing
   const [step, setStep] = useState<"role" | "tier" | "form">(asBusiness ? "form" : "role");
-  const [role, setRole] = useState<Exclude<Role, "admin">>(asBusiness ? "venue_owner" : "guest");
+  const [role, setRole] = useState<Exclude<Role, "admin">>(asBusiness ? "venue_owner" : params.role === "promoter" ? "promoter" : "guest");
   const [tier, setTier] = useState("trial_male");
   const [level, setLevel] = useState<Level>("bronze");
   const [name, setName] = useState("");

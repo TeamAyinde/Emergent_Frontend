@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { HappyHoursEditor } from "@/src/happy-hours";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -149,6 +150,7 @@ export default function VenueInfoEdit() {
         <LuxButton testID="vi-save" label="Save venue info" onPress={() => save.mutate()} loading={save.isPending} />
         {save.error ? <Text style={styles.err} testID="vi-error">{save.error.message}</Text> : null}
         {saved ? <Text style={styles.ok} testID="vi-saved">Saved ✓ Guests see this on your venue page; new followers get your welcome message.</Text> : null}
+        {id ? <HappyHoursEditor venueId={id} /> : null}
       </ScrollView>
     </View>
   );

@@ -21,7 +21,7 @@ export default function Security() {
   const { provider } = useLocalSearchParams<{ provider?: string }>();
   const { data: all } = useQuery({ queryKey: ["venues-all"], queryFn: () => api.listVenues() });
   const providers = (all ?? []).filter((v) => v.category === "Private Security");
-  const { data: reqs } = useQuery({ queryKey: ["security"], queryFn: api.securityRequests });
+  const { data: reqs } = useQuery({ queryKey: ["security"], queryFn: api.securityRequests, enabled: !!user });
   const [pid, setPid] = useState<string | undefined>(typeof provider === "string" ? provider : undefined);
   const [f, setF] = useState({ date: "", location: "", guards: "2", hours: "4", notes: "" });
   const [armed, setArmed] = useState(false);
@@ -51,7 +51,30 @@ export default function Security() {
         <View style={{ width: 44 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["2xl"] }}>
-        <Text style={styles.muted}>Licensed unarmed and armed guards for venues, private parties and VIP escort. Request a free quote.</Text>
+        <Text style={styles.lead}>Licensed security professionals for your party, venue, event or personal protection. Tell us what you need and get a free quote.</Text>
+        <Text style={styles.h2}>What we provide</Text>
+        {[
+          ["🛡️", "Unarmed guards", "Door and crowd control, guest-list checks, house parties, private events and venues."],
+          ["🪪", "Armed guards", "Licensed armed officers for high-value events, cash handling and higher-risk locations."],
+          ["🕴️", "Personal protection (bodyguards)", "Close protection for celebrities, executives and VIPs, including concealed-carry (CCW) licensed agents."],
+          ["🚘", "VIP escort", "Secure arrivals and departures, convoy and driver coordination, airport and hotel transfers."],
+          ["🏢", "Venue & event security", "Teams for clubs, lounges, afterparties, concerts and private villas."],
+        ].map(([e, t, d]) => (
+          <View key={t} style={styles.item}>
+            <Text style={{ fontSize: 24 }}>{e}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.itemTitle}>{t}</Text>
+              <Text style={styles.muted}>{d}</Text>
+            </View>
+          </View>
+        ))}
+        <Text style={styles.h2}>How to hire</Text>
+        <Text style={styles.muted}>1. Send your request: date, address, how many guards, hours and armed or unarmed.{"\n"}2. We reply with a price. Fees depend on the number of guards, hours, armed or unarmed and the location.{"\n"}3. Pay a 25% deposit to confirm; the balance is due after the job.</Text>
+        {!user || !providers.length ? (
+          <LuxButton testID="sec-request-concierge" label="Request private security" onPress={() => router.push("/concierge-services?service=security")} />
+        ) : null}
+        {user && providers.length ? <>
+        <Text style={styles.h2}>Request a quote</Text>
         <View style={styles.chips}>
           {providers.map((p) => (
             <Pressable key={p.id} testID={`sec-provider-${p.id}`} onPress={() => setPid(p.id)} style={[styles.chip, chosen === p.id && styles.chipOn]}>
@@ -73,6 +96,7 @@ export default function Security() {
         <LuxButton testID="sec-submit" label="Request a quote" onPress={() => send.mutate()} loading={send.isPending}
           disabled={!chosen || f.location.trim().length < 3 || !f.date} />
         {msg ? <Text style={[styles.muted, send.isError && { color: colors.error }]} testID="sec-msg">{msg}</Text> : null}
+        </> : null}
 
         {(reqs ?? []).map((r) => <RequestRow key={r.id} r={r} mine={r.user_id === user?.id} onAccept={() => accept.mutate(r.id)} onDone={refresh} />)}
       </ScrollView>
@@ -155,6 +179,10 @@ function RequestRow({ r, mine, onAccept, onDone }: { r: SecurityRequest; mine: b
 }
 
 const styles = StyleSheet.create({
+  lead: { color: colors.onSurfaceSecondary, fontSize: 15, lineHeight: 22 },
+  h2: { color: colors.onSurface, fontSize: 18, fontWeight: "800", marginTop: spacing.sm },
+  item: { flexDirection: "row", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },
+  itemTitle: { color: colors.onSurface, fontSize: 15, fontWeight: "800" },
   root: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   title: { color: colors.onSurface, fontSize: 17, fontWeight: "700", flex: 1, textAlign: "center" },
