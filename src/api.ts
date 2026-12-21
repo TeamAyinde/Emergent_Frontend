@@ -356,6 +356,9 @@ export const api = {
   unflagVip: (vid: string, uid: string) => request<{ vip: boolean }>(`/host/venues/${vid}/vips/${uid}`, { method: "DELETE" }),
   hostReport: (month?: string) => request<MonthReport[]>(`/host/report${month ? `?month=${month}` : ""}`),
   savePushPrefs: (p: PushPrefs) => request<PushPrefs>("/me/push-prefs", { method: "PUT", body: JSON.stringify(p) }),
+  alertEmails: () => request<PushPrefs>("/me/alert-emails"),
+  saveAlertEmails: (p: PushPrefs) => request<PushPrefs>("/me/alert-emails", { method: "PUT", body: JSON.stringify(p) }),
+  testAlertEmail: () => request<{ ok: boolean; to: string; reason: string }>("/me/alert-emails/test", { method: "POST" }),
   feedbackInfo: (ticketId: string) =>
     request<{ event_title: string; venue_name: string; event_date: string; submitted: boolean; rating: number | null; points: number; can_rate: boolean }>(
       `/feedback/${ticketId}`,
