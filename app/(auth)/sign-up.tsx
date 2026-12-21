@@ -5,6 +5,8 @@ import { Text, TextInput } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/src/auth-context";
+import { AppleButton } from "@/src/apple-button";
+import { GoogleButton, OrDivider } from "@/src/google-button";
 import { LuxButton } from "@/src/ui";
 import { openLegal } from "@/src/legal";
 import { colors, radius, spacing } from "@/src/theme";
@@ -163,6 +165,14 @@ export default function SignUp() {
             <Text style={styles.title}>Create account</Text>
             <Text style={styles.subtitle}>{"We'll keep it short."}</Text>
             <View style={styles.form}>
+              {role === "guest" ? (
+                <>
+                  {/* Guests can skip the form: Google and Apple accounts join as members. */}
+                  <AppleButton />
+                  <GoogleButton testID="signup-google-btn" />
+                  <OrDivider />
+                </>
+              ) : null}
               <Field label="Full name" testID="signup-name" value={name} onChangeText={setName} />
               <Field label="Email" testID="signup-email" value={email} onChangeText={setEmail} keyboardType="email-address" />
               <Field label="Password" testID="signup-password" value={password} onChangeText={setPassword} secureTextEntry />

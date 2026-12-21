@@ -358,6 +358,7 @@ export const api = {
   savePushPrefs: (p: PushPrefs) => request<PushPrefs>("/me/push-prefs", { method: "PUT", body: JSON.stringify(p) }),
   alertEmails: () => request<PushPrefs>("/me/alert-emails"),
   saveAlertEmails: (p: PushPrefs) => request<PushPrefs>("/me/alert-emails", { method: "PUT", body: JSON.stringify(p) }),
+  adminGoogleCheck: () => request<GoogleCheck>("/admin/google-check"),
   testAlertEmail: () => request<{ ok: boolean; to: string; reason: string }>("/me/alert-emails/test", { method: "POST" }),
   feedbackInfo: (ticketId: string) =>
     request<{ event_title: string; venue_name: string; event_date: string; submitted: boolean; rating: number | null; points: number; can_rate: boolean }>(
@@ -770,6 +771,10 @@ export type MonthlyBoard = {
 export type Gift = {
   id: string; code: string; level: string; days: number; recipient_email: string | null; note: string | null;
   redeemed: boolean; redeemed_by_name: string | null; email_status?: string | null; created_at: string;
+};
+export type GoogleCheck = {
+  ok: boolean; problems: string[]; callback_url: string; web_origin: string; client_id_end: string;
+  recent_failures: { reason: string; detail: string; at: string }[];
 };
 export type PushPrefs = { event_night: boolean; updates: boolean; concierge: boolean; sales: boolean; door_rush: boolean; table_offers: boolean };
 export type EmailPrefs = { reminders: boolean; receipts: boolean; feedback: boolean; offers: boolean; recap: boolean; summary: boolean; monthly: boolean; payouts: boolean; newsletter: boolean };

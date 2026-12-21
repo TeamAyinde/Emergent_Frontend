@@ -27,9 +27,22 @@ function sessionIdFrom(url: string | null | undefined): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
+/** Why Google sign-in failed, in words people understand (the backend sends google_error=<reason>). */
+const GOOGLE_ERRORS: Record<string, string> = {
+  denied: "Google sign-in was cancelled. Tap Continue with Google to try again.",
+  email: "That Google account has no verified email. Try another account, or sign up with email.",
+  failed: "Google sign-in didn't go through. Please try again, or sign in with email.",
+};
+
+function googleErrorFrom(url: string | null | undefined): string | null {
+  const m = url?.match(/[?#&]google_error=([^&#]+)/);
+  return m ? GOOGLE_ERRORS[decodeURIComponent(m[1])] ?? GOOGLE_ERRORS.failed : null;
+}
+
 function cleanWebUrl() {
   const url = new URL(window.location.href);
   url.searchParams.delete("session_id");
+  url.searchParams.delete("google_error");
   const hash = url.hash.replace(/^#/, "").split("&").filter((p) => p && !p.startsWith("session_id=")).join("&");
   url.hash = hash ? `#${hash}` : "";
   window.history.replaceState(window.history.state, "", url.toString());
@@ -44,6 +57,9 @@ type AuthContextValue = {
   signInWithApple: (identityToken: string, fullName?: string, email?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Message from the last failed Google sign-in (shown under the Google button), or null. */
+  authError: string | null;
+  clearAuthError: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,6 +67,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const clearAuthError = useCallback(() => setAuthError(null), []);
 
   /** Exchanges a one-time Google session_id (once) for our own token. */
   const exchange = useCallback(async (sessionId: string) => {
@@ -64,15 +82,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const bootstrap = useCallback(async () => {
     try {
-      const pending =
-        Platform.OS === "web" ? sessionIdFrom(window.location.href) : sessionIdFrom(await Linking.getInitialURL());
+      const startUrl = Platform.OS === "web" ? await Promise.resolve(window.location.href) : await Linking.getInitialURL();
+      const failed = googleErrorFrom(startUrl);
+      if (failed) {
+        setAuthError(failed);
+        if (Platform.OS === "web") cleanWebUrl();
+      }
+      const pending = sessionIdFrom(startUrl);
       if (pending) {
         try {
           if (await exchange(pending)) {
             if (Platform.OS === "web") cleanWebUrl();
             return;
           }
-        } catch {}
+        } catch (e) {
+          if (Platform.OS === "web") cleanWebUrl();
+          setAuthError(e instanceof Error && /expired/i.test(e.message)
+            ? "That Google sign-in took too long. Please tap Continue with Google again." : GOOGLE_ERRORS.failed);
+        }
       }
       const token = await tokenStore.getItem();
       if (!token) {
@@ -104,8 +131,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [exchange]);
 
   const signInWithGoogle = useCallback(async () => {
+    setAuthError(null);
+    if (!process.env.EXPO_PUBLIC_BACKEND_URL) throw new Error("Google sign-in isn't available right now — please use email.");
     if (Platform.OS === "web") {
-      window.location.href = AUTH_URL + encodeURIComponent(window.location.origin + "/");
+      // Come back to the sign-in screen so a failure can be explained there; on success the app moves on by itself.
+      window.location.href = AUTH_URL + encodeURIComponent(window.location.origin + "/sign-in");
       return;
     }
     const redirect = Linking.createURL("");
@@ -119,8 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const sid = sessionIdFrom(url);
       if (!sid) {
         if (result.type === "cancel" || result.type === "dismiss") return;
-        if (url?.includes("google_error")) throw new Error("Google sign-in was cancelled or failed — try again");
-        throw new Error("Google sign-in failed — try again");
+        throw new Error(googleErrorFrom(url) ?? GOOGLE_ERRORS.failed);
       }
       await exchange(sid);
     } finally {
@@ -160,8 +189,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh }),
-    [user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh],
+    () => ({ user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh, authError, clearAuthError }),
+    [user, loading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, refresh, authError, clearAuthError],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

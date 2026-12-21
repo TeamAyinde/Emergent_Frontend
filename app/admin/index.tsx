@@ -6,7 +6,7 @@ import { Text } from "@/src/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
-import { api, PARTNER_LABELS } from "@/src/api";
+import { api, PARTNER_LABELS, type GoogleCheck } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { AdminPickupsCard, GradeChecksCard } from "@/src/dining";
@@ -18,6 +18,7 @@ export default function AdminDashboard() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const [exportMsg, setExportMsg] = useState("");
+  const googleCheck = useMutation({ mutationFn: api.adminGoogleCheck });
   const emailTest = useMutation({ mutationFn: () => api.adminEmailTest() });
   const isAdmin = user?.role === "admin";
 
@@ -121,6 +122,7 @@ export default function AdminDashboard() {
           <IconTile icon="credit-card" tint="mint" index={1} title="Payouts" sub="venues & promoters" onPress={go("/admin/payouts")} testID="admin-payouts-btn" />
           <IconTile icon="upload" tint="sky" index={2} title="Export members" sub={exportMsg || "opted-in list as CSV"} onPress={onExport} testID="export-members-btn" />
           <IconTile icon="mail" tint="rose" index={3} title={emailTest.isPending ? "Sending…" : "Test email"} sub="check email is working" onPress={() => emailTest.mutate()} testID="admin-email-test" />
+          <IconTile icon="log-in" tint="sky" index={3} title={googleCheck.isPending ? "Checking…" : "Google sign-in"} sub="check setup & recent failures" onPress={() => googleCheck.mutate()} testID="admin-google-check" />
         </Group>
         {emailTest.data ? (
           <Text style={[styles.pad, { color: emailTest.data.ok ? colors.success : colors.error, fontSize: 13 }]} selectable testID="email-test-result">
@@ -128,6 +130,8 @@ export default function AdminDashboard() {
               : `Email isn't working: ${emailTest.data.reason} (sending from: ${emailTest.data.from})`}
           </Text>
         ) : null}
+        {googleCheck.data ? <View style={styles.pad}><GoogleCheckCard data={googleCheck.data} /></View> : null}
+        {googleCheck.error ? <Text style={[styles.pad, { color: colors.error }]}>{googleCheck.error.message}</Text> : null}
         {exportMsg ? <Text testID="export-msg" style={[styles.pad, styles.okText]}>{exportMsg}</Text> : null}
 
         <View style={[styles.pad, { gap: spacing.md }]}>
@@ -181,6 +185,38 @@ export default function AdminDashboard() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+const REASONS: Record<string, string> = {
+  token_exchange: "Google refused the sign-in code — usually the redirect URI in Google Cloud doesn't match, or the client secret is wrong",
+  denied: "The person cancelled on Google's screen (or the app is still in Testing mode and they're not a test user)",
+  state_expired: "They took longer than 10 minutes, or opened an old sign-in link",
+  redirect_not_allowed: "The website address isn't in CORS_ORIGINS on Railway",
+  not_configured: "Google keys or PUBLIC_API_URL are missing on Railway",
+  email_unverified: "The Google account has no verified email",
+  network: "The server couldn't reach Google",
+  google_error: "Google returned an error",
+};
+
+function GoogleCheckCard({ data }: { data: GoogleCheck }) {
+  return (
+    <GlowCard tint={data.ok ? "mint" : "coral"}>
+      <View testID="google-check-result" style={{ gap: spacing.sm }}>
+        <Text style={styles.rowTitle}>{data.ok ? "Google sign-in is set up ✓" : "Google sign-in needs fixing"}</Text>
+        {data.problems.map((p) => <Text key={p} style={[styles.rowSub, { color: colors.error }]}>• {p}</Text>)}
+        <Text style={styles.rowSub}>In Google Cloud → Credentials → your Web client, “Authorized redirect URIs” must contain exactly:</Text>
+        <Text selectable style={styles.code}>{data.callback_url || "(set PUBLIC_API_URL first)"}</Text>
+        <Text style={styles.rowSub}>Client ID ends with: {data.client_id_end || "—"} · Website: {data.web_origin}</Text>
+        <Text style={[styles.rowTitle, { fontSize: 15, marginTop: spacing.sm }]}>Recent failures</Text>
+        {data.recent_failures.length === 0 ? <Text style={styles.rowSub}>None in the last two weeks.</Text> : null}
+        {data.recent_failures.map((f, i) => (
+          <Text key={i} style={styles.rowSub} selectable>
+            {new Date(f.at).toLocaleString()} — {REASONS[f.reason] ?? f.reason}{f.detail ? ` (${f.detail.slice(0, 140)})` : ""}
+          </Text>
+        ))}
+      </View>
+    </GlowCard>
   );
 }
 
@@ -247,6 +283,7 @@ const styles = StyleSheet.create({
   pill: { fontSize: 10, fontWeight: "800", letterSpacing: 1, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, overflow: "hidden" },
   pillOk: { backgroundColor: colors.success, color: colors.onSuccess },
   pillDraft: { backgroundColor: colors.surfaceTertiary, color: colors.onSurfaceTertiary },
+  code: { color: colors.onSurface, fontFamily: "monospace", fontSize: 12, backgroundColor: colors.surface, padding: spacing.sm, borderRadius: 8 },
   bookingCard: { padding: spacing.lg, borderRadius: 18, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, gap: 4 },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   actBtn: { flex: 1, height: 46, borderRadius: 999, alignItems: "center", justifyContent: "center" },
