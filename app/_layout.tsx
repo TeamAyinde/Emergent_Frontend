@@ -1,3 +1,6 @@
+import {
+  InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold, InterTight_800ExtraBold, InterTight_900Black, useFonts,
+} from "@expo-google-fonts/inter-tight";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
@@ -14,6 +17,8 @@ import { queryClient } from "@/src/query-client";
 import { AuthProvider, useAuth } from "@/src/auth-context";
 import { colors } from "@/src/theme";
 import { setupPush } from "@/src/push";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SEEN_WELCOME } from "@/src/onboarding";
 import { returnTo } from "@/src/sign-in-prompt";
 import { MAX_CONTENT_WIDTH } from "@/src/layout";
 
@@ -52,13 +57,24 @@ try {
 
 // Visitors can look around these without an account; everything else asks them to sign in first
 const BROWSABLE = ["search", "event", "venue", "concierge-services", "section", "security", "journal", "happy-hours"];
-let hadUser = false; // after a sign-out we don't remember the last screen for the next account
+let hadUser = false;
+let firstOpenChecked = false; // after a sign-out we don't remember the last screen for the next account
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const pathname = usePathname();
   const router = useRouter();
+
+  // First launch signed out: show the welcome screen once (then Home is the start screen)
+  useEffect(() => {
+    if (loading || user || firstOpenChecked) return;
+    firstOpenChecked = true;
+    if (pathname !== "/") return;
+    AsyncStorage.getItem(SEEN_WELCOME).then((v) => {
+      if (!v) router.replace("/(auth)/welcome");
+    }).catch(() => undefined);
+  }, [loading, user, pathname, router]);
 
   useEffect(() => {
     if (loading) return;
@@ -110,6 +126,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  useFonts({ InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold, InterTight_800ExtraBold, InterTight_900Black });
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>

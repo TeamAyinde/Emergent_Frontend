@@ -19,7 +19,7 @@ import { BirthdayBanner } from "@/src/birthday-banner";
 import { FollowingUpdates } from "@/src/venue-updates";
 import { api, DINING_KINDS, EventItem } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
-import { colors, radius, spacing } from "@/src/theme";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 import { EventCard } from "@/src/home/event-card";
 import { FeaturedCarousel } from "@/src/home/featured-carousel";
 import { IntroVideo } from "@/src/home/intro-video";
@@ -47,6 +47,12 @@ function matches(e: EventItem, c: string) {
 }
 
 /** Morning before 12, afternoon until 5 pm, evening after (device local time). */
+// One line under each place rail (Posh-style: lowercase title + a short mood line)
+const RAIL_SUB: Record<string, string> = {
+  clubs: "for the dancefloor", bars: "pour, taste, repeat", hotels: "rooftops, pools and late check-outs",
+  afterhours: "when the night keeps going", restaurants: "dinner before the party",
+};
+
 function greetingFor(d: Date) {
   const h = d.getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -139,8 +145,12 @@ export default function Home() {
 
   const listHeader = (
     <View style={styles.listHeader}>
-      <View style={{ paddingHorizontal: spacing.lg }}>
-        <LocationPicker city={activeCity} options={cityOptions} onChange={changeCity} onSearchElsewhere={() => router.push("/search")} />
+      <View style={{ paddingHorizontal: spacing.lg, gap: spacing.xs }}>
+        <Text style={styles.greeting} testID="home-hello" numberOfLines={1}>
+          {user ? `${greetingFor(new Date())}, ` : "Welcome to Nocturne"}
+          {user ? <Text style={styles.greetingName} testID="home-name">{user.full_name?.split(" ")[0] ?? "friend"}</Text> : null}
+        </Text>
+        <LocationPicker headline city={activeCity} options={cityOptions} onChange={changeCity} onSearchElsewhere={() => router.push("/search")} />
       </View>
       <QuickActions actions={actions} />
       {user ? <BirthdayBanner /> : null}
@@ -163,23 +173,28 @@ export default function Home() {
       {category === "All" ? (
         <>
           <FeaturedCarousel events={featured} savedIds={savedIds} onToggleSave={toggleSave} onOpen={openEvent} />
-          <EventRail title="Your saved parties" testID="rail-saved" events={saved} savedIds={savedIds} onToggleSave={toggleSave}
+          <EventRail title="Saved" subtitle="the nights you don't want to miss" testID="rail-saved" events={saved} savedIds={savedIds} onToggleSave={toggleSave}
             onOpen={openEvent} onSeeAll={() => setCategory("Saved")} />
-          <EventRail title="Tonight" testID="rail-tonight" events={tonight} savedIds={savedIds} onToggleSave={toggleSave}
+          <EventRail title="Tonight" subtitle="doors open in a few hours" testID="rail-tonight" events={tonight} savedIds={savedIds} onToggleSave={toggleSave}
             onOpen={openEvent} onSeeAll={() => setCategory("Tonight")} />
-          <EventRail title="This week" testID="rail-week" events={thisWeek} savedIds={savedIds} onToggleSave={toggleSave}
+          <EventRail title="This week" subtitle="plan the week ahead" testID="rail-week" events={thisWeek} savedIds={savedIds} onToggleSave={toggleSave}
             onOpen={openEvent} onSeeAll={() => setCategory("This Week")} />
           {venueRails.map((g) => (
-            <PlaceRail key={g.key} title={g.title} testID={`rail-${g.key}`} places={g.places}
+            <PlaceRail key={g.key} title={g.title} subtitle={RAIL_SUB[g.key]} testID={`rail-${g.key}`} places={g.places}
               onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openSection(g.key)} />
           ))}
-          <PlaceRail title="A-grade restaurants" testID="rail-restaurants" places={restaurantPlaces}
+          <PlaceRail title="Restaurants" subtitle="A-grade dinner before the party" testID="rail-restaurants" places={restaurantPlaces}
             onOpen={(p) => router.push(`/venue/${p.id}`)} onSeeAll={() => openSection("restaurants")} />
-          <PlaceRail title="Luxe eateries" testID="rail-luxe" places={eateryPlaces}
+          <PlaceRail title="Luxe eateries" subtitle="fine dining for members" testID="rail-luxe" places={eateryPlaces}
             onOpen={(p) => (user ? router.push(`/partner/${p.id}`) : requireSignIn(`/partner/${p.id}`))} onSeeAll={() => openLuxe("fine_dining")} />
-          <PlaceRail title="Journal" testID="rail-journal" places={journalPlaces}
+          <PlaceRail title="Journal" subtitle="stories from the night" testID="rail-journal" places={journalPlaces}
             onOpen={(p) => router.push(`/journal/${p.id}`)} />
-          {filtered.length ? <Text style={styles.sectionTitle}>All parties{activeCity ? ` in ${activeCity}` : ""}</Text> : null}
+          {filtered.length ? (
+            <View style={{ paddingHorizontal: spacing.lg }}>
+              <Text style={styles.sectionTitle}>all parties</Text>
+              <Text style={styles.sectionSub}>{activeCity ? `everything on in ${activeCity}` : "everything on Nocturne"}</Text>
+            </View>
+          ) : null}
         </>
       ) : null}
       {category === "Following" && user ? <FollowingUpdates /> : null}
@@ -228,10 +243,6 @@ export default function Home() {
         ) : null}
         </View>
         </View>
-        <Text style={styles.greeting} testID="home-hello" numberOfLines={1}>
-          {user ? `${greetingFor(new Date())}, ` : "Welcome to Nocturne"}
-          {user ? <Text style={styles.greetingName} testID="home-name">{user.full_name?.split(" ")[0] ?? "friend"}</Text> : null}
-        </Text>
       </View>
 
       {isLoading ? (
@@ -284,8 +295,8 @@ const styles = StyleSheet.create({
   },
   headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   wordmark: { width: 160, height: 25, flexShrink: 1 },
-  greeting: { color: colors.onSurfaceSecondary, fontSize: 22, fontWeight: "600", marginTop: spacing.lg },
-  greetingName: { color: colors.onSurface, fontWeight: "800" },
+  greeting: { color: colors.muted, fontFamily: fonts.medium, fontSize: 16, marginTop: spacing.sm },
+  greetingName: { color: colors.onSurfaceSecondary, fontFamily: fonts.semi },
   scanBtn: {
     width: 44, height: 44, borderRadius: 22,
     backgroundColor: colors.surfaceSecondary,
@@ -293,7 +304,8 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   listHeader: { gap: spacing.lg, paddingTop: spacing.xs },
-  sectionTitle: { color: colors.onSurface, fontSize: 20, fontWeight: "800", paddingHorizontal: spacing.lg },
+  sectionTitle: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 28, letterSpacing: -0.8 },
+  sectionSub: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15 },
   signIn: { minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
   signInText: { color: colors.onBrandPrimary, fontSize: 14, fontWeight: "800" },
   unreadDot: { position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brandSecondary },

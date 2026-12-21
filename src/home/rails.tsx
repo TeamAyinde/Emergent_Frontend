@@ -1,62 +1,69 @@
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
 import { EventItem } from "../api";
-import { colors, radius, spacing } from "../theme";
+import { colors, fonts, spacing } from "../theme";
 import { SaveButton } from "./save-button";
 
-function RailHeader({ title, testID, onSeeAll }: { title: string; testID: string; onSeeAll?: () => void }) {
+/** Posh-style rail heading: big lowercase title, a short line under it, "all →" on the right. */
+function RailHeader({ title, subtitle, testID, onSeeAll }: { title: string; subtitle?: string; testID: string; onSeeAll?: () => void }) {
   return (
     <View style={styles.head}>
-      <Text style={styles.title}>{title}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title} numberOfLines={1}>{title.toLowerCase()}</Text>
+        {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
       {onSeeAll ? (
         <Pressable testID={`${testID}-see-all`} onPress={onSeeAll} hitSlop={12} style={styles.seeAll}>
-          <Text style={styles.seeAllText}>See all</Text>
-          <FeatherIcon name="chevron-right" size={14} color={colors.brandPrimary} />
+          <Text style={styles.seeAllText}>all</Text>
+          <FeatherIcon name="arrow-right" size={16} color={colors.onSurface} />
         </Pressable>
       ) : null}
     </View>
   );
 }
 
+export const priceAt = (price: number, venue: string) => `${price > 0 ? `From $${price % 1 ? price.toFixed(2) : price.toFixed(0)}` : "Free"} at ${venue}`;
+export const whenLabel = (iso: string) => {
+  const d = new Date(iso);
+  const today = new Date();
+  const tmr = new Date(today.getTime() + 864e5);
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  const day = same(d, today) ? "Tonight" : same(d, tmr) ? "Tomorrow" : d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
+  return `${day} at ${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "").toLowerCase()}`;
+};
+
 type EventRailProps = {
-  title: string; testID: string; events: EventItem[]; savedIds: Set<string>;
+  title: string; subtitle?: string; testID: string; events: EventItem[]; savedIds: Set<string>;
   onToggleSave: (id: string) => void; onOpen: (e: EventItem) => void; onSeeAll?: () => void;
 };
 
 /** A sideways-swiping row of parties (Tonight, This week, Saved…). Hidden when empty. */
-export function EventRail({ title, testID, events, savedIds, onToggleSave, onOpen, onSeeAll }: EventRailProps) {
+export function EventRail({ title, subtitle, testID, events, savedIds, onToggleSave, onOpen, onSeeAll }: EventRailProps) {
   if (!events.length) return null;
   return (
     <View testID={testID} style={styles.rail}>
-      <RailHeader title={title} testID={testID} onSeeAll={onSeeAll} />
+      <RailHeader title={title} subtitle={subtitle} testID={testID} onSeeAll={onSeeAll} />
       <FlatList
         data={events}
         keyExtractor={(e) => e.id}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
-        renderItem={({ item }) => {
-          const d = new Date(item.date);
-          return (
-            <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.eCard}>
-              <Image source={item.image_url} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <LinearGradient colors={["transparent", "rgba(9,9,11,0.95)"]} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
+        renderItem={({ item }) => (
+          <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.poster}>
+            <View style={styles.posterImg}>
+              <Image source={item.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
               <View style={styles.eSave}>
                 <SaveButton eventId={item.id} saved={savedIds.has(item.id)} onToggle={onToggleSave} />
               </View>
-              <View style={styles.eBottom}>
-                <Text style={styles.eWhen}>
-                  {d.toLocaleDateString("en", { weekday: "short" }).toUpperCase()} · {d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
-                </Text>
-                <Text style={styles.eTitle} numberOfLines={2}>{item.title}</Text>
-                <Text style={styles.eMeta} numberOfLines={1}>{item.venue_name} · ${item.price.toFixed(0)}</Text>
-              </View>
-            </Pressable>
-          );
-        }}
+            </View>
+            <Text style={styles.pTitle} numberOfLines={1}>{item.title}</Text>
+            <Text style={styles.pMeta} numberOfLines={1}>{priceAt(item.price, item.venue_name)}</Text>
+            <Text style={styles.pMeta} numberOfLines={1}>{whenLabel(item.date)}</Text>
+          </Pressable>
+        )}
       />
     </View>
   );
@@ -64,14 +71,14 @@ export function EventRail({ title, testID, events, savedIds, onToggleSave, onOpe
 
 export type Place = { id: string; name: string; image_url: string; label: string; sub: string };
 
-type PlaceRailProps = { title: string; testID: string; places: Place[]; onOpen: (p: Place) => void; onSeeAll?: () => void };
+type PlaceRailProps = { title: string; subtitle?: string; testID: string; places: Place[]; onOpen: (p: Place) => void; onSeeAll?: () => void };
 
 /** A sideways-swiping row of restaurants or Luxe eateries. Hidden when empty. */
-export function PlaceRail({ title, testID, places, onOpen, onSeeAll }: PlaceRailProps) {
+export function PlaceRail({ title, subtitle, testID, places, onOpen, onSeeAll }: PlaceRailProps) {
   if (!places.length) return null;
   return (
     <View testID={testID} style={styles.rail}>
-      <RailHeader title={title} testID={testID} onSeeAll={onSeeAll} />
+      <RailHeader title={title} subtitle={subtitle} testID={testID} onSeeAll={onSeeAll} />
       <FlatList
         data={places}
         keyExtractor={(p) => p.id}
@@ -79,13 +86,13 @@ export function PlaceRail({ title, testID, places, onOpen, onSeeAll }: PlaceRail
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.pCard}>
-            <Image source={item.image_url} style={styles.pImg} contentFit="cover" />
-            <View style={styles.pBody}>
-              <Text style={styles.pLabel} numberOfLines={1}>{item.label.toUpperCase()}</Text>
-              <Text style={styles.pName} numberOfLines={1}>{item.name}</Text>
-              <Text style={styles.pSub} numberOfLines={1}>{item.sub}</Text>
+          <Pressable testID={`${testID}-${item.id}`} onPress={() => onOpen(item)} style={styles.place}>
+            <View style={styles.placeImg}>
+              <Image source={item.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             </View>
+            <Text style={styles.pTitle} numberOfLines={1}>{item.name}</Text>
+            <Text style={styles.pLabel} numberOfLines={1}>{item.label}</Text>
+            <Text style={styles.pMeta} numberOfLines={1}>{item.sub}</Text>
           </Pressable>
         )}
       />
@@ -95,27 +102,18 @@ export function PlaceRail({ title, testID, places, onOpen, onSeeAll }: PlaceRail
 
 const styles = StyleSheet.create({
   rail: { gap: spacing.md },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg },
-  title: { color: colors.onSurface, fontSize: 20, fontWeight: "800" },
-  seeAll: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32 },
-  seeAllText: { color: colors.brandPrimary, fontSize: 13, fontWeight: "700" },
+  head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingHorizontal: spacing.lg, gap: spacing.md },
+  title: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 28, letterSpacing: -0.8, lineHeight: 32 },
+  subtitle: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15, marginTop: 1 },
+  seeAll: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingBottom: 2 },
+  seeAllText: { color: colors.onSurface, fontFamily: fonts.medium, fontSize: 17 },
   list: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  eCard: {
-    width: 200, height: 250, borderRadius: radius.lg, overflow: "hidden",
-    backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border,
-  },
+  poster: { width: 216, gap: 3 },
+  posterImg: { width: 216, height: 270, borderRadius: 10, overflow: "hidden", backgroundColor: colors.surfaceSecondary, marginBottom: spacing.sm },
   eSave: { position: "absolute", top: spacing.sm, right: spacing.sm },
-  eBottom: { position: "absolute", left: spacing.md, right: spacing.md, bottom: spacing.md, gap: 3 },
-  eWhen: { color: colors.brandPrimary, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  eTitle: { color: colors.onSurface, fontSize: 16, fontWeight: "800" },
-  eMeta: { color: colors.muted, fontSize: 12 },
-  pCard: {
-    width: 170, borderRadius: radius.lg, overflow: "hidden",
-    backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border,
-  },
-  pImg: { width: "100%", height: 110 },
-  pBody: { padding: spacing.md, gap: 3 },
-  pLabel: { color: colors.brandPrimary, fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
-  pName: { color: colors.onSurface, fontSize: 15, fontWeight: "700" },
-  pSub: { color: colors.muted, fontSize: 12 },
+  place: { width: 216, gap: 3 },
+  placeImg: { width: 216, height: 216, borderRadius: 10, overflow: "hidden", backgroundColor: colors.surfaceSecondary, marginBottom: spacing.sm },
+  pTitle: { color: colors.onSurface, fontFamily: fonts.medium, fontSize: 18, letterSpacing: -0.3 },
+  pMeta: { color: colors.muted, fontFamily: fonts.medium, fontSize: 14 },
+  pLabel: { color: colors.brandPrimary, fontFamily: fonts.semi, fontSize: 13 },
 });

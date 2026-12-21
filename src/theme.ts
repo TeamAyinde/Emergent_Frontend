@@ -98,3 +98,13 @@ export function makeStyles<T extends Record<string, ViewStyle | TextStyle | Imag
     return useMemo(() => StyleSheet.create(factory(colors)), [colors]);
   };
 }
+
+/** Display type (big editorial headlines, poster titles). Loaded in the root layout; falls back to the system font
+ *  until it arrives, so nothing waits on it. */
+export const fonts = {
+  black: "InterTight_900Black",
+  heavy: "InterTight_800ExtraBold",
+  bold: "InterTight_700Bold",
+  semi: "InterTight_600SemiBold",
+  medium: "InterTight_500Medium",
+};

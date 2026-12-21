@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
@@ -8,12 +8,16 @@ import FeatherIcon from "@react-native-vector-icons/feather";
 import { api } from "@/src/api";
 import { useAuth } from "@/src/auth-context";
 import { Level, LEVEL_INFO } from "@/src/levels";
-import { colors, radius, spacing } from "@/src/theme";
-import { LuxButton } from "@/src/ui";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 import { DIGITAL_SALES_ALLOWED, IOS_PLAN_NOTE } from "@/src/store-rules";
 import { startCheckout } from "@/src/payments";
 
 const ORDER: Level[] = ["bronze", "silver", "gold"];
+const TAGLINE: Record<Level, string> = {
+  bronze: "Everything you need for a great night out",
+  silver: "Better tables, ticket discounts and Luxe access",
+  gold: "The most exclusive clubs, jets, yachts and mansions",
+};
 
 export default function Membership() {
   const router = useRouter();
@@ -26,27 +30,26 @@ export default function Membership() {
   const business = user?.role === "admin" || user?.role === "venue_owner";
   const bronzeFree = user?.membership_tier === "free_girl";
   const [renewBusy, setRenewBusy] = useState(false);
-  const [yearly, setYearly] = useState(false);
+  const [yearlyPick, setYearly] = useState<boolean | null>(null);
   const { data: sub, refetch: refetchSub } = useQuery({
     queryKey: ["subscription"], queryFn: api.subscription, enabled: !!user && user.role !== "admin" && user.role !== "venue_owner",
   });
-  // start the Gold toggle on the member's current billing so nobody switches by accident
-  useEffect(() => {
-    if (sub?.active && sub.level === "gold") setYearly(sub.interval === "year");
-  }, [sub?.active, sub?.level, sub?.interval]);
+  // the toggle starts on the member's current billing (yearly Gold) so nobody switches by accident
+  const yearly = yearlyPick ?? (!!sub?.active && sub.level === "gold" && sub.interval === "year");
 
-  async function onChange() {
+  async function onChange(level: Level = selected) {
+    setSelected(level);
     setBusy(true);
     setMsg(null);
     try {
-      if (selected === "bronze" && bronzeFree) {
-        await api.upgrade(selected);
+      if (level === "bronze" && bronzeFree) {
+        await api.upgrade(level);
         await refresh();
         await refetchSub();
         setMsg({ ok: true, text: "You're on free Bronze. Your monthly plan has been cancelled." });
         return;
       }
-      await startCheckout({ kind: "membership", level: selected, interval: selected === "gold" && yearly ? "year" : "month" }, router);
+      await startCheckout({ kind: "membership", level, interval: level === "gold" && yearly ? "year" : "month" }, router);
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "Try again" });
     } finally {
@@ -68,32 +71,35 @@ export default function Membership() {
     }
   }
 
-  const interval = selected === "gold" && yearly ? "year" : "month";
-  const onPlan = !!sub?.active && sub.level === selected && sub.interval === interval;
-  const trial = interval === "month" && !!sub?.trial_available;
   const renewDate = sub?.renews_at ? new Date(sub.renews_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" }) : "";
 
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+        <Text style={styles.title}>Choose your plan</Text>
         <Pressable testID="membership-back" onPress={() => router.back()} style={styles.iconBtn}>
-          <FeatherIcon name="x" size={20} color={colors.onSurface} />
+          <FeatherIcon name="x" size={22} color={colors.onSurface} />
         </Pressable>
-        <Text style={styles.headerTitle}>Membership</Text>
-        <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing["2xl"], gap: spacing.md }}>
-        <Text style={styles.title}>Bronze, Silver or Gold</Text>
-        <Text style={styles.subtitle}>
-          Higher tiers unlock the most exclusive venues and luxury services, lower fees and ticket discounts.
-        </Text>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing["2xl"], gap: spacing.lg }}>
+        {DIGITAL_SALES_ALLOWED && !business ? (
+          <View style={styles.seg} testID="billing-toggle">
+            {([false, true] as const).map((y) => (
+              <Pressable key={String(y)} testID={y ? "billing-yearly" : "billing-monthly"} onPress={() => setYearly(y)} style={[styles.segBtn, yearly === y && styles.segOn]}>
+                <Text style={[styles.segText, yearly === y && styles.segTextOn]}>
+                  {y ? "Annually" : "Monthly"}{y ? <Text style={styles.save}> · 17% off</Text> : null}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {business ? (
           <Text style={styles.note} testID="membership-business-note">Business accounts already have full Gold access.</Text>
         ) : null}
         {sub?.active && sub.level ? (
           <View style={styles.subCard} testID="subscription-card">
             <Text style={styles.subTitle}>
-              {LEVEL_INFO[sub.level as Level].label} · {sub.status === "trialing" ? "7-day trial" : sub.status === "past_due" ? "payment due" : sub.interval === "year" ? "yearly" : "monthly"}
+              Your plan: {LEVEL_INFO[sub.level as Level].label} · {sub.status === "trialing" ? "7-day trial" : sub.status === "past_due" ? "payment due" : sub.interval === "year" ? "yearly" : "monthly"}
             </Text>
             <Text style={styles.subText} testID="subscription-renewal">
               {sub.cancel_at_period_end
@@ -111,72 +117,64 @@ export default function Membership() {
             )}
           </View>
         ) : null}
-        {ORDER.map((lvl) => {
+        {(yearly ? (["gold"] as Level[]) : ORDER).map((lvl) => {
           const info = LEVEL_INFO[lvl];
-          const isCurrent = lvl === current;
-          const isSel = lvl === selected;
-          const price = lvl === "bronze" && bronzeFree ? "Free for women"
-            : sub?.trial_available ? `$1 for 7 days, then $${info.price}/mo` : `$${info.price}/mo`;
+          const isCurrent = lvl === current && (!sub?.active || sub.level === lvl);
+          const free = lvl === "bronze" && bronzeFree;
+          const year = yearly && lvl === "gold";
+          const trialHere = !year && !!sub?.trial_available && !free;
+          const big = free ? "$0" : year ? "$1,490" : trialHere ? "$1" : `$${info.price}`;
+          const per = free ? "free for women" : year ? "/ year" : trialHere ? "/ 7 days" : "/ month";
+          const line = free ? "No card needed. Upgrade anytime."
+            : year ? "Billed yearly. That's 2 months free vs monthly."
+              : trialHere ? `Renews after 7 days at $${info.price}/month` : "Billed monthly. Cancel anytime.";
+          const onThis = !!sub?.active && sub.level === lvl && sub.interval === (year ? "year" : "month");
+          const cta = onThis || (free && current === "bronze") ? "Your current plan"
+            : free ? "Switch to free Bronze" : trialHere ? `Get ${info.label} · 7 days for $1` : `Get ${info.label}`;
           return (
-            <Pressable
-              key={lvl}
-              testID={`level-card-${lvl}`}
-              onPress={() => setSelected(lvl)}
-              style={[styles.card, isSel && { borderColor: info.color, backgroundColor: colors.surfaceTertiary }]}
-            >
+            <View key={lvl} testID={`level-card-${lvl}`} style={[styles.card, lvl === "gold" && styles.cardGold]}>
               <View style={styles.cardHead}>
-                <View style={[styles.medal, { borderColor: info.color }]}>
-                  <FeatherIcon name="award" size={18} color={info.color} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: info.color }]}>{info.label}</Text>
-                  <Text style={styles.price}>{price}</Text>
-                </View>
-                {isCurrent ? <Text style={styles.current} testID={`level-current-${lvl}`}>CURRENT</Text> : null}
+                <Text style={[styles.cardTitle, { color: info.color }]}>{info.label}</Text>
+                {isCurrent ? <Text style={styles.current} testID={`level-current-${lvl}`}>CURRENT</Text>
+                  : lvl === "silver" ? <Text style={styles.popular}>MOST POPULAR</Text> : null}
               </View>
-              {info.perks.map((p) => (
-                <View key={p} style={styles.perk}>
-                  <FeatherIcon name="check" size={14} color={info.color} />
-                  <Text style={styles.perkText}>{p}</Text>
-                </View>
-              ))}
-              {lvl === "gold" && isSel ? (
-                <View style={styles.billing} testID="gold-billing-toggle">
-                  {([false, true] as const).map((y) => (
-                    <Pressable
-                      key={String(y)}
-                      testID={y ? "gold-yearly" : "gold-monthly"}
-                      onPress={() => setYearly(y)}
-                      style={[styles.billOpt, yearly === y && { borderColor: info.color, backgroundColor: colors.surfaceSecondary }]}
-                    >
-                      <Text style={styles.billTitle}>{y ? "$1,490/year" : `$${info.price}/month`}</Text>
-                      <Text style={styles.billSub}>{y ? "2 months free" : "Billed monthly"}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+              <Text style={styles.tagline}>{TAGLINE[lvl]}</Text>
+              {DIGITAL_SALES_ALLOWED || free ? (
+                <>
+                  <Text style={styles.price}>{big}<Text style={styles.per}> {per}</Text></Text>
+                  <Text style={styles.line}>{line}</Text>
+                </>
               ) : null}
-            </Pressable>
+              <View style={styles.perks}>
+                {info.perks.map((p) => (
+                  <View key={p} style={styles.perk}>
+                    <FeatherIcon name="check" size={15} color={info.color} />
+                    <Text style={styles.perkText}>{p}</Text>
+                  </View>
+                ))}
+              </View>
+              {!business && DIGITAL_SALES_ALLOWED ? (
+                <Pressable
+                  testID={`level-get-${lvl}`}
+                  disabled={busy || onThis || (free && current === "bronze")}
+                  onPress={() => onChange(lvl)}
+                  style={[styles.cta, (onThis || (free && current === "bronze")) && styles.ctaOff]}
+                >
+                  <Text style={styles.ctaText}>{busy && selected === lvl ? "Opening checkout…" : cta}</Text>
+                </Pressable>
+              ) : null}
+            </View>
           );
         })}
+        {yearly ? <Text style={styles.hint}>Bronze and Silver are billed monthly.</Text> : null}
         {msg ? <Text testID="membership-msg" style={{ color: msg.ok ? colors.success : colors.error }}>{msg.text}</Text> : null}
         {!DIGITAL_SALES_ALLOWED ? <Text style={styles.hint} testID="membership-ios-note">{IOS_PLAN_NOTE}</Text> : null}
-        {!business && DIGITAL_SALES_ALLOWED ? (
-          <LuxButton
-            testID="membership-change-btn"
-            label={
-              busy ? "Opening checkout…"
-                : onPlan ? "Your current plan"
-                  : selected === "bronze" && bronzeFree ? "Switch to free Bronze"
-                    : trial ? `Start 7 days for $1 · then $${LEVEL_INFO[selected].price}/mo`
-                      : interval === "year" ? "Subscribe · $1,490/year"
-                        : `Subscribe · $${LEVEL_INFO[selected].price}/month`
-            }
-            disabled={onPlan || (selected === current && selected === "bronze" && bronzeFree)}
-            onPress={onChange}
-            loading={busy}
-          />
+        {DIGITAL_SALES_ALLOWED ? (
+          <Text style={styles.hint}>
+            Secure card billing by Stripe. Plans renew automatically until you cancel in Profile → Membership. Cancel during the 7 days and
+            you won&apos;t pay the monthly price; the $1 isn&apos;t refunded. No refunds for part months.
+          </Text>
         ) : null}
-        {DIGITAL_SALES_ALLOWED ? <Text style={styles.hint}>Secure card billing by Stripe · renews {interval === "year" ? "yearly" : "monthly"} · cancel anytime.</Text> : null}
       </ScrollView>
     </View>
   );
@@ -184,31 +182,36 @@ export default function Membership() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  headerTitle: { color: colors.onSurface, fontSize: 17, fontWeight: "700" },
-  iconBtn: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceSecondary,
-    borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center",
-  },
-  title: { color: colors.onSurface, fontSize: 28, fontWeight: "800" },
-  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  title: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 30, letterSpacing: -1 },
+  iconBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  seg: { flexDirection: "row", padding: 5, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  segBtn: { flex: 1, height: 50, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: colors.surfaceTertiary },
+  segText: { color: colors.muted, fontFamily: fonts.medium, fontSize: 16 },
+  segTextOn: { color: colors.onSurface },
+  save: { color: colors.success, fontFamily: fonts.semi },
   note: { color: colors.brandPrimary, fontSize: 13 },
-  card: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1.5, borderColor: colors.border, gap: spacing.sm },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.xs },
-  medal: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontSize: 20, fontWeight: "800" },
-  price: { color: colors.onSurface, fontSize: 14, fontWeight: "700" },
+  card: { backgroundColor: colors.surfaceSecondary, borderRadius: 22, padding: spacing.xl, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
+  cardGold: { borderColor: colors.brandPrimary },
+  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  cardTitle: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.6 },
+  tagline: { color: colors.muted, fontFamily: fonts.medium, fontSize: 15, marginBottom: spacing.md },
+  price: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 52, letterSpacing: -2, lineHeight: 58 },
+  per: { color: colors.muted, fontFamily: fonts.medium, fontSize: 18, letterSpacing: 0 },
+  line: { color: colors.onSurfaceSecondary, fontFamily: fonts.medium, fontSize: 15 },
   current: { color: colors.onSurface, fontSize: 10, fontWeight: "800", letterSpacing: 1, backgroundColor: colors.surfaceTertiary, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, overflow: "hidden" },
-  perk: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
-  perkText: { color: colors.onSurfaceSecondary, fontSize: 13 },
-  hint: { color: colors.muted, fontSize: 12, textAlign: "center" },
-  subCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.brandPrimary },
+  popular: { color: colors.onBrandPrimary, fontSize: 10, fontWeight: "800", letterSpacing: 1, backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, overflow: "hidden" },
+  perks: { gap: spacing.sm, marginVertical: spacing.md, padding: spacing.md, borderRadius: 14, backgroundColor: colors.surface },
+  perk: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
+  perkText: { color: colors.onSurfaceSecondary, fontSize: 14, flex: 1, lineHeight: 19 },
+  cta: { height: 56, borderRadius: 999, backgroundColor: colors.onSurface, alignItems: "center", justifyContent: "center" },
+  ctaOff: { backgroundColor: colors.surfaceTertiary },
+  ctaText: { color: "#0B0B0D", fontFamily: fonts.bold, fontSize: 17 },
+  hint: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 17 },
+  subCard: { backgroundColor: colors.surfaceSecondary, borderRadius: 18, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.brandPrimary },
   subTitle: { color: colors.onSurface, fontSize: 16, fontWeight: "800" },
   subText: { color: colors.onSurfaceSecondary, fontSize: 13, lineHeight: 19 },
   subBtn: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   subBtnText: { color: colors.onSurface, fontSize: 13, fontWeight: "700" },
-  billing: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  billOpt: { flex: 1, minHeight: 56, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, padding: spacing.sm, justifyContent: "center" },
-  billTitle: { color: colors.onSurface, fontSize: 14, fontWeight: "800" },
-  billSub: { color: colors.muted, fontSize: 11 },
 });

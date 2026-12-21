@@ -3,14 +3,14 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
-import { colors, radius, spacing } from "../theme";
+import { colors, fonts, radius, spacing } from "../theme";
 
 export type CityOption = { city: string; parties: number };
 
-type Props = { city: string; options: CityOption[]; onChange: (city: string) => void; onSearchElsewhere: () => void };
+type Props = { city: string; options: CityOption[]; onChange: (city: string) => void; onSearchElsewhere: () => void; headline?: boolean };
 
 /** The pill under the greeting: tap to pick a city and re-filter the whole home screen. */
-export function LocationPicker({ city, options, onChange, onSearchElsewhere }: Props) {
+export function LocationPicker({ city, options, onChange, onSearchElsewhere, headline }: Props) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const pick = (c: string) => {
@@ -19,11 +19,22 @@ export function LocationPicker({ city, options, onChange, onSearchElsewhere }: P
   };
   return (
     <>
-      <Pressable testID="home-location-btn" onPress={() => setOpen(true)} style={styles.pill}>
-        <FeatherIcon name="map-pin" size={13} color={colors.brandPrimary} />
-        <Text style={styles.pillText} numberOfLines={1}>{city || "Everywhere"}</Text>
-        <FeatherIcon name="chevron-down" size={14} color={colors.muted} />
-      </Pressable>
+      {headline ? (
+        <Pressable testID="home-location-btn" onPress={() => setOpen(true)} accessibilityRole="button">
+          <Text style={styles.hl}>
+            Find your night {city ? "in" : ""}{"\n"}
+            <Text style={styles.hlCity}>{city || "everywhere"}</Text>
+            <Text>{" "}</Text>
+            <FeatherIcon name="chevron-down" size={30} color={colors.onSurface} />
+          </Text>
+        </Pressable>
+      ) : (
+        <Pressable testID="home-location-btn" onPress={() => setOpen(true)} style={styles.pill}>
+          <FeatherIcon name="map-pin" size={13} color={colors.brandPrimary} />
+          <Text style={styles.pillText} numberOfLines={1}>{city || "Everywhere"}</Text>
+          <FeatherIcon name="chevron-down" size={14} color={colors.muted} />
+        </Pressable>
+      )}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} testID="location-backdrop" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]} testID="location-sheet">
@@ -63,6 +74,8 @@ export function LocationPicker({ city, options, onChange, onSearchElsewhere }: P
 }
 
 const styles = StyleSheet.create({
+  hl: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 44, lineHeight: 48, letterSpacing: -1.8 },
+  hlCity: { color: colors.brandPrimary },
   pill: {
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44,
     paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
