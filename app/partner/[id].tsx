@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
@@ -14,6 +14,63 @@ import { LuxButton } from "@/src/ui";
 import { PickupOrder } from "@/src/dining";
 import { useAuth } from "@/src/auth-context";
 import { canAccess, Level, LEVEL_INFO } from "@/src/levels";
+import type { Partner } from "@/src/api";
+
+const CONCIERGE_SERVICE: Record<string, string> = {
+  black_car: "transport", limo: "transport", jet: "transport", helicopter: "transport", yacht: "transport", exotic_car: "transport",
+  chef: "private_chef", security: "security", mansion: "event",
+};
+
+/** An imported Luxe business that doesn't take bookings in the app yet: details, call, or let the concierge arrange it. */
+function ListingPartner({ p }: { p: Partner }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const web = p.website ? (/^https?:/.test(p.website) ? p.website : `https://${p.website}`) : null;
+  const rows = [
+    p.address ? { icon: "map-pin", text: p.address, url: `https://maps.google.com/?q=${encodeURIComponent(`${p.address}, ${p.city}`)}` } : null,
+    p.phone ? { icon: "phone", text: p.phone, url: `tel:${p.phone.replace(/[^+\d]/g, "")}` } : null,
+    p.email ? { icon: "mail", text: p.email, url: `mailto:${p.email}` } : null,
+    web ? { icon: "globe", text: p.website!, url: web } : null,
+  ].filter(Boolean) as { icon: string; text: string; url: string }[];
+  return (
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 200 }}>
+        <View style={styles.hero}>
+          <Image source={p.image_url} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LinearGradient colors={["rgba(9,9,11,0.5)", "transparent", "rgba(9,9,11,1)"]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+          <Pressable testID="partner-back" onPress={() => router.back()} style={[styles.back, { top: insets.top + spacing.sm }]}>
+            <FeatherIcon name="chevron-left" size={22} color={colors.onSurface} />
+          </Pressable>
+          <View style={styles.heroBottom}>
+            <Text style={styles.cat}>{(PARTNER_LABELS[p.category] ?? p.category).toUpperCase()}</Text>
+            <Text style={styles.name}>{p.name}</Text>
+            <Text style={styles.meta}>{p.city}{p.country ? `, ${p.country}` : ""} · New on Nocturne · Price on request</Text>
+          </View>
+        </View>
+        <View style={styles.body}>
+          <Text style={styles.description}>{p.description}</Text>
+          {rows.map((r) => (
+            <Pressable key={r.icon} onPress={() => Linking.openURL(r.url)} style={{ flexDirection: "row", gap: spacing.md, alignItems: "center", minHeight: 44 }}>
+              <FeatherIcon name={r.icon as never} size={18} color={colors.brandPrimary} />
+              <Text style={[styles.description, { textDecorationLine: "underline", flex: 1 }]}>{r.text}</Text>
+            </Pressable>
+          ))}
+          <Text style={[styles.description, { color: colors.muted }]}>
+            This business doesn&apos;t take bookings in Nocturne yet. Call them directly, or let your concierge arrange it for you.
+          </Text>
+        </View>
+      </ScrollView>
+      <View style={[styles.sticky, { paddingBottom: insets.bottom + spacing.md, gap: spacing.sm }]}>
+        <LuxButton testID="partner-concierge" label="Ask concierge to book"
+          onPress={() => router.push({ pathname: "/concierge-services", params: { service: CONCIERGE_SERVICE[p.category] ?? "personal" } })} />
+        {p.phone ? (
+          <LuxButton testID="partner-call" variant="secondary" label={`Call ${p.name}`}
+            onPress={() => Linking.openURL(`tel:${p.phone!.replace(/[^+\d]/g, "")}`)} />
+        ) : null}
+      </View>
+    </View>
+  );
+}
 
 
 export default function PartnerDetails() {
@@ -54,6 +111,8 @@ export default function PartnerDetails() {
       </View>
     );
   }
+
+  if (p.listing || !p.base_price) return <ListingPartner p={p} />;
 
   const base = p.base_price * units;
   const fee = base * LEVEL_INFO[lvl].fee;

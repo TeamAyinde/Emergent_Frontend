@@ -21,9 +21,10 @@ export default function ImportListings() {
   const { user } = useAuth();
   const [text, setText] = useState("");
   const [city, setCity] = useState("");
+  const [luxe, setLuxe] = useState(false); // Luxe services (limos, yachts, jets…) go to the Luxe tab
   const run = useMutation({
-    mutationFn: () => api.adminImportListings(text, city.trim() || undefined),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["venues"] }),
+    mutationFn: () => (luxe ? api.adminImportPartners(text) : api.adminImportListings(text, city.trim() || undefined)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [luxe ? "partners" : "venues"] }),
   });
   if (user?.role !== "admin") return <View style={[styles.root, { alignItems: "center", justifyContent: "center" }]}><Text style={styles.muted}>Admins only.</Text></View>;
 
@@ -38,16 +39,32 @@ export default function ImportListings() {
       </View>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing["2xl"] }}>
-        <Text style={styles.body}>
+        <View style={styles.seg}>
+          {([false, true] as const).map((l) => (
+            <Pressable key={String(l)} testID={l ? "import-mode-luxe" : "import-mode-venues"} onPress={() => { setLuxe(l); run.reset(); }}
+              style={[styles.segBtn, luxe === l && styles.segOn]}>
+              <Text style={[styles.segText, luxe === l && styles.segTextOn]}>{l ? "Luxe services" : "Venues"}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {luxe ? (
+          <Text style={styles.body} testID="import-luxe-help">
+            Luxe services go to the Luxe tab: black cars, limousines and party buses, exotic car rentals, mansions and villas, yacht charters,
+            private jets, helicopters, private chefs and security. Columns: Name, Category, City (required), plus Address, State, Country,
+            Phone, Email, Website, Image, Description. They show as “Price on request” with Call and Ask concierge until you add prices in
+            Admin → Partners.
+          </Text>
+        ) : null}
+        {!luxe ? <Text style={styles.body}>
           Open the business list in Excel or Google Sheets, select everything including the header row, copy, and paste it below.
-          Columns are matched by name: Name (required), Category, Address, City, State, Zip, Phone, Email, Website, Image, Description.
-        </Text>
-        <Text style={styles.muted}>
+          Columns are matched by name: Name (required), Category, Address, City, State, Zip, Country, Phone, Email, Website, Image, Photos, Description, Price, Cuisine, Happy hours, Health grade.
+        </Text> : null}
+        {!luxe ? <Text style={styles.muted}>
           Categories are sorted automatically: clubs → Clubs, bars and sport bars → Bars & Lounges, hotels → Hotels, afterhours → Afterhours.
           Running the same list again updates listings instead of duplicating them; pages a business already claimed are never overwritten.
-        </Text>
-        <TextInput testID="import-city" value={city} onChangeText={setCity} placeholder="City to use when a row has none (optional)"
-          placeholderTextColor={colors.muted} style={styles.input} />
+        </Text> : null}
+        {!luxe ? <TextInput testID="import-city" value={city} onChangeText={setCity} placeholder="City to use when a row has none (optional)"
+          placeholderTextColor={colors.muted} style={styles.input} /> : null}
         <TextInput
           testID="import-text"
           value={text}
@@ -59,7 +76,7 @@ export default function ImportListings() {
           autoCorrect={false}
           style={[styles.input, styles.area]}
         />
-        <LuxButton testID="import-run" label="Add listings" loading={run.isPending} disabled={text.trim().length < 5} onPress={() => run.mutate()} />
+        <LuxButton testID="import-run" label={luxe ? "Add Luxe services" : "Add listings"} loading={run.isPending} disabled={text.trim().length < 5} onPress={() => run.mutate()} />
         {run.error ? <Text style={styles.err}>{run.error instanceof Error ? run.error.message : "Import failed"}</Text> : null}
         {run.data ? (
           <View style={styles.result} testID="import-result">
@@ -83,5 +100,10 @@ const styles = StyleSheet.create({
   area: { minHeight: 260, textAlignVertical: "top", fontFamily: "monospace" },
   result: { gap: 4, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary },
   ok: { color: colors.success, fontWeight: "700" },
+  seg: { flexDirection: "row", padding: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
+  segBtn: { flex: 1, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: colors.brandPrimary },
+  segText: { color: colors.muted, fontWeight: "700" },
+  segTextOn: { color: colors.onBrandPrimary },
   err: { color: colors.error },
 });

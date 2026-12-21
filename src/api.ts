@@ -600,6 +600,7 @@ export const api = {
       { method: "POST", body: JSON.stringify({ amount }) },
     ),
 
+  becomePromoter: () => request<User>("/auth/me/become-promoter", { method: "POST" }),
   upgrade: (level: string) =>
     request<User>("/membership/upgrade", { method: "POST", body: JSON.stringify({ level }) }),
 
@@ -633,6 +634,8 @@ export const api = {
   adminClaims: (status = "pending") => request<ListingClaim[]>(`/admin/claims?status=${status}`),
   adminDecideClaim: (id: string, decision: "approve" | "reject") =>
     request<ListingClaim>(`/admin/claims/${id}/${decision}`, { method: "POST" }),
+  adminImportPartners: (text: string) =>
+    request<{ created: number; updated: number; skipped: string[] }>("/admin/partners/import", { method: "POST", body: JSON.stringify({ text }) }),
   adminImportListings: (text: string, default_city?: string) =>
     request<{ created: number; updated: number; skipped: string[] }>("/admin/listings/import", {
       method: "POST", body: JSON.stringify({ text, default_city: default_city || undefined }),
@@ -824,6 +827,8 @@ export type AdminPayouts = {
 };
 
 export type Partner = {
+  listing?: boolean; // imported business: price on request, call or ask the concierge
+  phone?: string | null; email?: string | null; website?: string | null; address?: string | null;
   menu?: MenuItem[];
   kind?: string | null;
   country?: string | null;

@@ -1,14 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import QRCode from "react-native-qrcode-svg";
-import {
-  ActivityIndicator,
-  FlatList,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FeatherIcon from "@react-native-vector-icons/feather";
 
@@ -18,172 +11,144 @@ import { LinkStatsCard } from "@/src/link-stats-card";
 import { PayoutsCard } from "@/src/payouts-card";
 import { TallyCard } from "@/src/tally-card";
 import { useAuth } from "@/src/auth-context";
-import { PromoterPitch } from "@/src/landing";
-import { colors, radius, spacing } from "@/src/theme";
+import { LandingHero, LandingSection, PROMOTER_HERO, PROMOTER_WAYS, PromoterPitch } from "@/src/landing";
+import { CopiedBanner, shareLink } from "@/src/share-link";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 import { LuxButton } from "@/src/ui";
 
-/** Signed out: what promoters do and every way they earn. */
+const WEB = process.env.EXPO_PUBLIC_WEB_URL
+  ?? (Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "https://emergentapp.netlify.app");
+
+/** Signed out: the promoter page. Signed in: the same page with one tap to switch on promoter tools, or the Studio. */
 export default function Promote() {
   const { user } = useAuth();
-  return user ? <PromoterStudio /> : <PromoterPitch />;
+  if (!user) return <PromoterPitch />;
+  const tools = user.role === "promoter" || user.role === "venue_owner" || user.role === "admin";
+  return tools ? <PromoterStudio /> : <BecomePromoter />;
+}
+
+function BecomePromoter() {
+  const { refresh } = useAuth();
+  const go = useMutation({ mutationFn: () => api.becomePromoter(), onSuccess: () => refresh() });
+  return <PromoterPitch onBecome={() => go.mutate()} busy={go.isPending} error={go.error?.message} />;
 }
 
 function PromoterStudio() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const isPromoter = user?.role === "promoter" || user?.role === "venue_owner" || user?.role === "admin";
-
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ["promoter-stats"],
-    queryFn: () => api.promoterStats(),
-    enabled: !!isPromoter,
-  });
-  const { data: board } = useQuery({
-    queryKey: ["leaderboard-monthly"],
-    queryFn: () => api.monthlyLeaderboard(),
-  });
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState("");
+  const { data: stats, isLoading } = useQuery({ queryKey: ["promoter-stats"], queryFn: () => api.promoterStats() });
+  const { data: board } = useQuery({ queryKey: ["leaderboard-monthly"], queryFn: () => api.monthlyLeaderboard() });
   const monthName = board ? new Date(`${board.month}-01T12:00:00Z`).toLocaleDateString("en", { month: "long" }) : "";
-
   const code = user?.referral_code ?? "—";
-  const shareLink = `https://nocturne.app/r/${code}`;
+  const link = `${WEB}/sign-up?ref=${encodeURIComponent(code)}`;
+  const first = user?.full_name?.split(" ")[0] ?? "there";
+  const promoterOnly = user?.role === "promoter" || user?.role === "admin";
 
   async function onShare() {
-    try {
-      await Share.share({ message: `Join me on Nocturne — use my code ${code} to unlock perks: ${shareLink}` });
-    } catch {}
+    setNote("");
+    const r = await shareLink(link, "Nocturne", `Join me on Nocturne. Use my code ${code} for member perks:`);
+    if (r === "copied") setCopied(true);
+    if (r === "failed") setNote(link);
   }
 
   return (
-    <View style={styles.root}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + spacing.md,
-          paddingHorizontal: spacing.lg,
-          paddingBottom: insets.bottom + spacing["3xl"],
-          gap: spacing.lg,
-        }}
-      >
-        <View>
-          <Text style={styles.eyebrow}>PROMOTER STUDIO</Text>
-          <Text style={styles.title}>Your earnings</Text>
-        </View>
-        {user?.role === "promoter" || user?.role === "admin" ? <TallyCard /> : null}
-        {user?.role === "promoter" ? <MyBadges /> : null}
-        {user?.role === "promoter" || user?.role === "admin" ? <LinkStatsCard /> : null}
-        {user?.role === "promoter" || user?.role === "admin" ? <PayoutsCard /> : null}
-
-        {!isPromoter ? (
-          <View style={styles.upgrade}>
-            <Text style={styles.upgradeTitle}>Earn with every guest</Text>
-            <Text style={styles.upgradeText}>
-              Upgrade to a Promoter account to receive 40% of the platform fee on every ticket sold through your code.
-            </Text>
-          </View>
-        ) : isLoading ? (
-          <ActivityIndicator color={colors.brandPrimary} />
-        ) : (
-          <>
+    <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: insets.bottom + spacing["3xl"] }} testID="promoter-studio">
+      <LandingHero
+        image={PROMOTER_HERO}
+        eyebrow="PROMOTER STUDIO"
+        title="Bring the crowd. Get paid."
+        text={`Hi ${first}. Share your code, bring your people, and watch it add up here.`}
+      />
+      <View style={styles.body}>
+        {isLoading ? <ActivityIndicator color={colors.brandPrimary} /> : (
+          <View style={styles.earnCard} testID="stat-earnings">
+            <Text style={styles.kicker}>TOTAL EARNED</Text>
+            <Text style={styles.earn}>${stats?.total_earnings?.toFixed(2) ?? "0.00"}</Text>
             <View style={styles.statsRow}>
-              <Stat label="Total earned" value={`$${stats?.total_earnings?.toFixed(2) ?? "0.00"}`} testID="stat-earnings" accent />
               <Stat label="Tickets sold" value={`${stats?.tickets_sold ?? 0}`} testID="stat-tickets" />
-            </View>
-            <View style={styles.statsRow}>
               <Stat label="Checked in" value={`${stats?.guests_checked_in ?? 0}`} testID="stat-checkin" />
-              <Stat label="Rank this month" value={stats?.rank ? `#${stats.rank}` : "—"} testID="stat-rank" />
+              <Stat label="Rank" value={stats?.rank ? `#${stats.rank}` : "—"} testID="stat-rank" />
             </View>
-
-            <View style={styles.qrCard}>
-              <Text style={styles.qrLabel}>YOUR REFERRAL CODE</Text>
-              <Text style={styles.qrCode} testID="referral-code">{code}</Text>
-              <View style={styles.qrBox}>
-                <QRCode value={shareLink} size={160} backgroundColor="#ffffff" color="#000000" />
-              </View>
-              <LuxButton testID="share-code-btn" label="Share link" onPress={onShare} icon={<FeatherIcon name="share-2" color="#1A0A00" size={16} />} />
-              <Text style={styles.qrHint}>You earn 40% of the platform fee on every ticket sold with this code.</Text>
-            </View>
-          </>
+          </View>
         )}
 
-        <View>
-          <Text style={styles.sectionTitle}>{monthName ? `${monthName} leaderboard` : "Leaderboard"}</Text>
-          <Text style={styles.boardHint} testID="leaderboard-bonus">
+        <View style={styles.codeCard}>
+          <Text style={styles.kicker}>YOUR CODE</Text>
+          <Text style={styles.code} testID="referral-code">{code}</Text>
+          <View style={styles.qrBox}>
+            <QRCode value={link} size={170} backgroundColor="#ffffff" color="#000000" />
+          </View>
+          <LuxButton testID="share-code-btn" label="Share my link" onPress={onShare}
+            icon={<FeatherIcon name="share-2" color="#1A0A00" size={16} />} />
+          <CopiedBanner show={copied} onHide={() => setCopied(false)} />
+          {note ? <Text style={styles.muted} selectable>{note}</Text> : null}
+          <Text style={styles.muted}>Guests type your code at sign-up or booking, or scan this QR on your flyers.</Text>
+        </View>
+
+        {promoterOnly ? <TallyCard /> : null}
+        {user?.role === "promoter" ? <MyBadges /> : null}
+        {promoterOnly ? <LinkStatsCard /> : null}
+        {promoterOnly ? <PayoutsCard /> : null}
+
+        <LandingSection title="How you make money" items={PROMOTER_WAYS} />
+
+        <View style={{ gap: spacing.sm }}>
+          <Text style={styles.h2}>{monthName ? `${monthName} leaderboard` : "Leaderboard"}</Text>
+          <Text style={styles.muted} testID="leaderboard-bonus">
             Most guests this month wins a ${board?.bonus ?? 100} bonus, paid into their wallet.
           </Text>
           {board?.last_winner ? (
             <View style={styles.winner} testID="last-winner">
-              <FeatherIcon name="award" size={16} color={colors.brandPrimary} />
+              <Text style={{ fontSize: 22 }}>🏆</Text>
               <Text style={styles.winnerText}>
                 Last month: {board.last_winner.full_name} · {board.last_winner.guests} guests · won ${board.last_winner.bonus}
               </Text>
             </View>
           ) : null}
-          <FlatList
-            data={board?.entries ?? []}
-            keyExtractor={(i) => i.user_id}
-            scrollEnabled={false}
-            ItemSeparatorComponent={() => <View style={styles.sep} />}
-            renderItem={({ item, index }) => (
-              <View style={styles.row} testID={`leaderboard-row-${index}`}>
-                <Text style={styles.rank}>{index + 1}</Text>
-                <Text style={styles.rowName}>{item.full_name}</Text>
-                <Text style={styles.rowEarn}>{item.guests} {item.guests === 1 ? "guest" : "guests"}</Text>
-              </View>
-            )}
-            ListEmptyComponent={<Text style={styles.empty}>No guests yet this month — be the first.</Text>}
-          />
+          {(board?.entries ?? []).length ? (board?.entries ?? []).map((item, index) => (
+            <View key={item.user_id} style={styles.row} testID={`leaderboard-row-${index}`}>
+              <Text style={[styles.rank, index < 3 && { color: colors.brandPrimary }]}>{index + 1}</Text>
+              <Text style={styles.rowName} numberOfLines={1}>{item.full_name}</Text>
+              <Text style={styles.rowEarn}>{item.guests} {item.guests === 1 ? "guest" : "guests"}</Text>
+            </View>
+          )) : <Text style={styles.empty}>No guests yet this month. Be the first.</Text>}
         </View>
-      </ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
-function Stat({ label, value, testID, accent }: { label: string; value: string; testID: string; accent?: boolean }) {
+function Stat({ label, value, testID }: { label: string; value: string; testID: string }) {
   return (
-    <View style={[styles.stat, accent && styles.statAccent]} testID={testID}>
-      <Text style={[styles.statLabel, accent && { color: colors.onBrandTertiary }]}>{label}</Text>
-      <Text style={[styles.statValue, accent && { color: colors.brandPrimary }]}>{value}</Text>
+    <View style={styles.stat} testID={testID}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
-  boardHint: { color: colors.muted, fontSize: 13, marginTop: -spacing.xs, marginBottom: spacing.sm },
-  winner: {
-    flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.brandPrimary,
-  },
-  winnerText: { color: colors.onSurface, fontSize: 13, fontWeight: "600", flex: 1 },
-  eyebrow: { color: colors.brandPrimary, fontSize: 11, letterSpacing: 2, fontWeight: "700" },
-  title: { color: colors.onSurface, fontSize: 28, fontWeight: "800", marginTop: 4 },
-  upgrade: {
-    backgroundColor: colors.brandTertiary, borderRadius: radius.lg, padding: spacing.lg,
-    borderWidth: 1, borderColor: colors.brandPrimary,
-  },
-  upgradeTitle: { color: colors.onBrandTertiary, fontSize: 18, fontWeight: "700" },
-  upgradeText: { color: colors.onBrandTertiary, fontSize: 14, marginTop: spacing.xs, lineHeight: 20 },
-  statsRow: { flexDirection: "row", gap: spacing.md },
-  stat: {
-    flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
-    padding: spacing.lg, borderWidth: 1, borderColor: colors.border,
-  },
-  statAccent: { backgroundColor: colors.brandTertiary, borderColor: colors.brandPrimary },
-  statLabel: { color: colors.muted, fontSize: 11, letterSpacing: 1, fontWeight: "600", textTransform: "uppercase" },
-  statValue: { color: colors.onSurface, fontSize: 26, fontWeight: "800", marginTop: spacing.xs },
-  qrCard: {
-    backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
-    padding: spacing.xl, borderWidth: 1, borderColor: colors.border,
-    alignItems: "center", gap: spacing.md,
-  },
-  qrLabel: { color: colors.muted, fontSize: 11, letterSpacing: 2, fontWeight: "700" },
-  qrCode: { color: colors.brandPrimary, fontSize: 32, fontWeight: "800", letterSpacing: 2 },
+  body: { padding: spacing.lg, gap: spacing.xl },
+  kicker: { color: colors.brandPrimary, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2 },
+  earnCard: { gap: spacing.sm, padding: spacing.xl, borderRadius: 22, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.brandPrimary },
+  earn: { color: colors.onSurface, fontFamily: fonts.semi, fontSize: 56, letterSpacing: -2.5, lineHeight: 62 },
+  statsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
+  stat: { flex: 1, padding: spacing.md, borderRadius: 14, backgroundColor: colors.surface, gap: 2 },
+  statValue: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6 },
+  statLabel: { color: colors.muted, fontSize: 12 },
+  codeCard: { alignItems: "center", gap: spacing.md, padding: spacing.xl, borderRadius: 22, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },
+  code: { color: colors.brandPrimary, fontFamily: fonts.black, fontSize: 40, letterSpacing: 2 },
   qrBox: { padding: spacing.md, backgroundColor: "#fff", borderRadius: radius.md },
-  qrHint: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 18 },
-  sectionTitle: { color: colors.onSurface, fontSize: 20, fontWeight: "800", marginBottom: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, gap: spacing.md },
-  rank: { color: colors.brandPrimary, fontSize: 16, fontWeight: "800", width: 28 },
-  rowName: { flex: 1, color: colors.onSurface, fontSize: 15 },
+  muted: { color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: "center" },
+  h2: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6 },
+  winner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.brandPrimary },
+  winnerText: { color: colors.onSurface, fontSize: 13, fontWeight: "600", flex: 1 },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  rank: { color: colors.muted, fontFamily: fonts.black, fontSize: 20, width: 30 },
+  rowName: { flex: 1, color: colors.onSurface, fontSize: 15, fontWeight: "600" },
   rowEarn: { color: colors.onSurface, fontSize: 15, fontWeight: "700" },
-  sep: { height: 0.5, backgroundColor: colors.divider },
   empty: { color: colors.muted, paddingVertical: spacing.lg, textAlign: "center" },
 });

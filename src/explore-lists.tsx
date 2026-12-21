@@ -89,10 +89,10 @@ function PartnerCard({ p, onPress }: { p: Partner; onPress: () => void }) {
         <Text style={styles.pName} numberOfLines={1}>{p.name}</Text>
         <View style={styles.pMeta}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.pCity} numberOfLines={1}>{p.city}{p.country ? `, ${p.country}` : ""} · ★ {p.rating.toFixed(1)}</Text>
+            <Text style={styles.pCity} numberOfLines={1}>{p.city}{p.country ? `, ${p.country}` : ""} · {p.rating > 0 ? `★ ${p.rating.toFixed(1)}` : "New"}</Text>
             {p.accolade ? <Text style={styles.pCity} numberOfLines={1}>{p.accolade}</Text> : null}
           </View>
-          <Text style={styles.pPrice} numberOfLines={1}>members ${p.base_price}/{p.price_unit}</Text>
+          <Text style={styles.pPrice} numberOfLines={1}>{p.listing || !p.base_price ? "Price on request" : `members $${p.base_price}/${p.price_unit}`}</Text>
         </View>
       </View>
     </Pressable>

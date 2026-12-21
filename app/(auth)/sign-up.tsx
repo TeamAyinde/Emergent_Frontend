@@ -39,7 +39,7 @@ export default function SignUp() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signUp } = useAuth();
-  const params = useLocalSearchParams<{ email?: string; role?: string }>();
+  const params = useLocalSearchParams<{ email?: string; role?: string; ref?: string }>();
   const asBusiness = params.role === "venue_owner"; // e.g. "Claim this page" on a business listing
   const [step, setStep] = useState<"role" | "tier" | "form">(asBusiness ? "form" : "role");
   const [role, setRole] = useState<Exclude<Role, "admin">>(asBusiness ? "venue_owner" : params.role === "promoter" ? "promoter" : "guest");
@@ -52,7 +52,7 @@ export default function SignUp() {
   const [city, setCity] = useState("");
   const [optIn, setOptIn] = useState(true);
   const [ladies, setLadies] = useState(false);
-  const [invite, setInvite] = useState("");
+  const [invite, setInvite] = useState(typeof params.ref === "string" ? params.ref.toUpperCase() : ""); // from a promoter's link
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
