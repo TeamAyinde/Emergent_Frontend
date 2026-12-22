@@ -62,6 +62,7 @@ export default function EmailSettings() {
   const savePush = useMutation(optimistic<PushPrefs>("push-prefs", api.savePushPrefs));
   const saveMail = useMutation(optimistic<PushPrefs>("alert-emails", api.saveAlertEmails));
   const test = useMutation({ mutationFn: api.testAlertEmail });
+  const testPush = useMutation({ mutationFn: api.testPush });
   const sells = user?.role === "promoter" || user?.role === "venue_owner" || user?.role === "admin";
   const hosts = user?.role === "venue_owner" || user?.role === "admin";
   const alertRows = ALERT_ROWS.filter((r) => (!r.sellers || sells) && (!r.hosts || hosts));
@@ -116,6 +117,18 @@ export default function EmailSettings() {
                 </Text>
               ) : null}
               {test.error ? <Text style={[styles.note, { color: colors.error }]}>{test.error.message}</Text> : null}
+              <PressScale testID="test-push" onPress={() => testPush.mutate()} disabled={testPush.isPending} style={styles.ghostBtn}>
+                <FeatherIcon name="smartphone" size={16} color={colors.onSurface} />
+                <Text style={styles.ghostText}>{testPush.isPending ? "Sending…" : "Send me a test phone alert"}</Text>
+              </PressScale>
+              {testPush.data ? (
+                <Text testID="test-push-result" style={[styles.note, { color: testPush.data.ok ? colors.success : colors.error }]}>
+                  {testPush.data.ok
+                    ? `Sent to ${testPush.data.devices} phone${testPush.data.devices === 1 ? "" : "s"} ✓ It should pop up in a few seconds.`
+                    : testPush.data.reason}
+                </Text>
+              ) : null}
+              {testPush.error ? <Text style={[styles.note, { color: colors.error }]}>{testPush.error.message}</Text> : null}
               <Text style={styles.note}>Phone alerts need notifications allowed for Nocturne in your phone settings. Every email has a link to turn that kind off, and you&apos;ll never get more than 10 alert emails a day.</Text>
             </View>
 
@@ -160,5 +173,7 @@ const styles = StyleSheet.create({
   sub: { color: colors.muted, fontSize: 12, marginTop: 2, lineHeight: 16 },
   testBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 999, backgroundColor: colors.onSurface, marginTop: spacing.sm },
   testText: { color: "#0B0B0D", fontFamily: fonts.bold, fontSize: 15 },
+  ghostBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surfaceSecondary },
+  ghostText: { color: colors.onSurface, fontFamily: fonts.bold, fontSize: 15 },
   note: { color: colors.muted, fontSize: 12, lineHeight: 18 },
 });

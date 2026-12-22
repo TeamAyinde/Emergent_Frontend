@@ -359,6 +359,7 @@ export const api = {
   alertEmails: () => request<PushPrefs>("/me/alert-emails"),
   saveAlertEmails: (p: PushPrefs) => request<PushPrefs>("/me/alert-emails", { method: "PUT", body: JSON.stringify(p) }),
   adminGoogleCheck: () => request<GoogleCheck>("/admin/google-check"),
+  testPush: () => request<{ ok: boolean; devices: number; reason: string }>("/me/push/test", { method: "POST" }),
   testAlertEmail: () => request<{ ok: boolean; to: string; reason: string }>("/me/alert-emails/test", { method: "POST" }),
   feedbackInfo: (ticketId: string) =>
     request<{ event_title: string; venue_name: string; event_date: string; submitted: boolean; rating: number | null; points: number; can_rate: boolean }>(

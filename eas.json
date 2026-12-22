@@ -6,7 +6,7 @@
   "build": {
     "base": {
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "REPLACE_WITH_YOUR_BACKEND_URL"
+        "EXPO_PUBLIC_BACKEND_URL": "https://emergentbackend-production.up.railway.app"
       }
     },
     "development": {
@@ -30,9 +30,7 @@
   },
   "submit": {
     "production": {
-      "ios": {
-        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID"
-      },
+      "ios": {},
       "android": {
         "track": "internal"
       }
