@@ -4,6 +4,22 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # google-services.json is Firebase's Android app config. Its "AIza…" key is a public app identifier
+  # (shipped inside every Android app), not a secret, and the website never uses this file.
+  SECRETS_SCAN_OMIT_PATHS = "google-services.json"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200[build]
+  command = "yarn build:web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # google-services.json is Firebase's Android app config. Its "AIza…" key is a public app identifier
+  # (shipped inside every Android app), not a secret, and the website never uses this file.
+  SECRETS_SCAN_OMIT_PATHS = "google-services.json"
 
 [[redirects]]
   from = "/*"
