@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "88454755441",
-    "project_id": "nocturne-276ce",
-    "storage_bucket": "nocturne-276ce.firebasestorage.app"
+    "project_number": "945188501876",
+    "project_id": "nocturne-c4ebb",
+    "storage_bucket": "nocturne-c4ebb.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:88454755441:android:0d198a2d52139651b157d0",
+        "mobilesdk_app_id": "1:945188501876:android:69c5218420de6cd96d5421",
         "android_client_info": {
-          "package_name": "com.emergent.mymobileapp.qqzfhs"
+          "package_name": "com.albertcabrera.emergents"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCVdYT51JjS8XXf86l-wpG-Zpntcoh9OmY"
+          "current_key": "AIzaSyANKwa1plbptoIFVMiESTf0B1RfsGJNmlE"
         }
       ],
       "services": {
